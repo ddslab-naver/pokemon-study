@@ -1,0 +1,21 @@
+{
+  "name": "포켓몬 학습 대시보드",
+  "short_name": "포켓몬 학습",
+  "description": "뚱몬과 짜리몽땅의 매일 국어·수학·영어 포켓몬 학습 대시보드",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "./garchomp.png",
+      "sizes": "864x1152",
+      "type": "image/png"
+    },
+    {
+      "src": "./mew.png",
+      "sizes": "864x1152",
+      "type": "image/png"
+    }
+  ]
+}

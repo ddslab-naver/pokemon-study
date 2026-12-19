@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>포켓몬 학습 대시보드</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f59e0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="포켓몬 학습">
+<link rel="apple-touch-icon" href="garchomp.png">
+<link rel="icon" type="image/png" href="garchomp.png">
+<style>
+/*
+  Three looks considered:
+  1. A wooden study desk with printed worksheets
+  2. A Pokédex battle & trainer logbook (chosen: deep navy/crimson lab for 뚱몬, sunny berry-pink studio for 짜리몽땅)
+  3. A classroom chalkboard with magnet stars
+  Chosen: Pokédex Trainer Logbook — crisp tactile cards, bold Pokémon type accents, and distinct powerful vs cute themes per child.
+*/
+:root {
+  --ground: #F3F5FA;
+  --card: #FFFFFF;
+  --fill: #EEF1F7;
+  --text: #111827;
+  --quiet: #64748B;
+  --faint: #94A3B8;
+  --key: #2563EB;
+  --key-soft: rgba(37, 99, 235, 0.12);
+  --on-key: #FFFFFF;
+  --accent: #F59E0B;
+  --ok: #16A34A;
+  --ok-soft: rgba(22, 163, 74, 0.12);
+  --err: #DC2626;
+  --err-soft: rgba(220, 38, 38, 0.12);
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --radius-card: 22px;
+  --radius-sm: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0B101B;
+    --card: #151C2C;
+    --fill: #1E273B;
+    --text: #F8FAFC;
+    --quiet: #94A3B8;
+    --faint: #64748B;
+    --key: #3B82F6;
+    --key-soft: rgba(59, 130, 246, 0.18);
+    --on-key: #FFFFFF;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* Child-specific themes */
+body[data-theme="ddungmon"] {
+  --key: #DC2626;
+  --key-soft: rgba(220, 38, 38, 0.13);
+  --accent: #F97316;
+  --hero-grad: linear-gradient(135deg, #991B1B 0%, #DC2626 55%, #EA580C 100%);
+}
+body[data-theme="jjarimong"] {
+  --key: #EC4899;
+  --key-soft: rgba(236, 72, 153, 0.14);
+  --accent: #FBBF24;
+  --hero-grad: linear-gradient(135deg, #DB2777 0%, #F472B6 55%, #FBBF24 100%);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-theme="ddungmon"] {
+    --key: #EF4444;
+    --key-soft: rgba(239, 68, 68, 0.2);
+  }
+  body[data-theme="jjarimong"] {
+    --key: #F472B6;
+    --key-soft: rgba(244, 114, 182, 0.2);
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+.title-font {
+  font-family: Jua, Pretendard, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+.wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 18px 16px 32px;
+}
+
+/* Buttons & tactile feedback */
+button, .btn {
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out, background 150ms ease-out;
+}
+button:active:not(:disabled), .btn:active { transform: scale(0.97); }
+button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 16px;
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 16px;
+  font-weight: 700;
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Header */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.top-header h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.date-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* Trainer Select Grid */
+.trainer-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 640px) {
+  .trainer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.trainer-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  padding: 22px;
+  box-shadow: var(--shadow);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.trainer-card.ddungmon {
+  border: 2px solid rgba(220, 38, 38, 0.25);
+}
+.trainer-card.jjarimong {
+  border: 2px solid rgba(236, 72, 153, 0.25);
+}
+.trainer-banner {
+  border-radius: 16px;
+  padding: 16px;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trainer-banner.ddungmon {
+  background: linear-gradient(135deg, #991B1B 0%, #DC2626 55%, #EA580C 100%);
+}
+.trainer-banner.jjarimong {
+  background: linear-gradient(135deg, #DB2777 0%, #F472B6 55%, #FBBF24 100%);
+}
+.trainer-name {
+  font-size: 26px;
+  margin: 0 0 4px;
+}
+.trainer-sub {
+  font-size: 13px;
+  opacity: 0.92;
+  font-weight: 500;
+}
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.stat-row strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--key);
+  transition: width 260ms ease-out;
+}
+.trainer-card.ddungmon .progress-fill { background: #DC2626; }
+.trainer-card.jjarimong .progress-fill { background: #EC4899; }
+
+.subject-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--fill);
+  color: var(--quiet);
+}
+.pill.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+/* Child Dashboard */
+.child-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tab-bar {
+  display: flex;
+  gap: 8px;
+  background: var(--card);
+  padding: 5px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.tab-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 700;
+}
+.tab-btn.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+.hero-card {
+  border-radius: var(--radius-card);
+  padding: 20px;
+  color: #FFFFFF;
+  background: var(--hero-grad);
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hero-xp {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.hero-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  margin: 12px 0;
+}
+.hero-track > div {
+  height: 100%;
+  border-radius: 999px;
+  background: #FFFFFF;
+  transition: width 260ms ease-out;
+}
+.box-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.box-btn.ready {
+  animation: pulseBox 1.5s infinite;
+}
+@keyframes pulseBox {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.card-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+/* Week Strip */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day-cell {
+  border-radius: 12px;
+  padding: 10px 4px;
+  background: var(--fill);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.day-cell.today {
+  outline: 2px solid var(--key);
+  background: var(--key-soft);
+}
+.day-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+.day-cell.sunday .day-label { color: var(--key); }
+.day-dots {
+  display: flex;
+  gap: 3px;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  opacity: 0.35;
+}
+.dot.on {
+  background: var(--ok);
+  opacity: 1;
+}
+
+/* Subject List */
+.subject-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .subject-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.subject-card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px solid transparent;
+}
+.subject-card:hover {
+  border-color: var(--key-soft);
+}
+.subject-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.subject-name {
+  font-size: 20px;
+  margin: 0;
+}
+.subject-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--key-soft);
+  color: var(--key);
+}
+.subject-badge.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+/* Quiz Screen */
+.quiz-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+.q-prompt {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: pre-line;
+  margin: 0 0 18px;
+}
+.q-hint {
+  font-size: 13px;
+  color: var(--key);
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.opt-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  border: 2px solid transparent;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+}
+.opt-label.selected {
+  background: var(--key-soft);
+  border-color: var(--key);
+}
+.opt-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--quiet);
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.opt-check:checked {
+  background: var(--key);
+  border-color: var(--key);
+}
+.opt-check:checked::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid #FFFFFF;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.write-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--fill);
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  outline: none;
+}
+.write-input:focus {
+  border-color: var(--key);
+  background: var(--card);
+}
+.quiz-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* Result & Wrong Notes */
+.score-hero {
+  text-align: center;
+  padding: 24px 18px;
+}
+.score-big {
+  font-size: 46px;
+  font-weight: 800;
+  color: var(--key);
+  line-height: 1.1;
+}
+.wrong-item {
+  border-radius: 16px;
+  padding: 14px;
+  background: var(--fill);
+  margin-bottom: 12px;
+}
+.wrong-item:last-child { margin-bottom: 0; }
+.ans-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tag-err {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--err-soft);
+  color: var(--err);
+}
+.tag-ok {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.exp-text {
+  font-size: 13px;
+  color: var(--quiet);
+  line-height: 1.45;
+  margin: 6px 0 0;
+}
+
+/* Pokedex Collection */
+.poke-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+@media (min-width: 600px) {
+  .poke-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.poke-card {
+  border-radius: 18px;
+  padding: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.poke-card.locked {
+  opacity: 0.48;
+  filter: grayscale(1);
+}
+.poke-rarity {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--key-soft);
+  color: var(--key);
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+.modal-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+}
+.pokeball-shake {
+  animation: shakeBall 0.6s ease-in-out infinite;
+}
+@keyframes shakeBall {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-16deg); }
+  75% { transform: rotate(16deg); }
+}
+.hidden { display: none !important; }
+.toast {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111827;
+  color: #FFFFFF;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+.trainer-avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 18px;
+  object-fit: cover;
+  border: 2.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+.trainer-avatar.sm {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ==== 내장 데이터 (네트워크가 느려도 바로 열리도록 POKEMON_POOL 28종 + 기본 문제 세트 내장) ==== */
+const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz7mrJXgCvL3wLuBIu_FEZCi2I4az-ARMVggKalIjdvWkgoWdfv6uxkkpCFTDwLdgLw/exec";
+const POKEMON_POOL = {"ddungmon":[{"id":"charmander","name":"파이리","type":"불꽃","cp":1108,"rarity":"R","tier":"daily","color":"#F97316","desc":"꼬리의 불꽃이 기분에 따라 활활 타오른다."},{"id":"riolu","name":"리오르","type":"격투","cp":1123,"rarity":"R","tier":"daily","color":"#38BDF8","desc":"작지만 엄청난 파동 에너지를 품고 있다."},{"id":"froakie","name":"개구마르","type":"물","cp":1122,"rarity":"R","tier":"daily","color":"#0EA5E9","desc":"등의 거품으로 몸을 보호하며 재빠르게 뛴다."},{"id":"gible","name":"딥상어동","type":"드래곤·땅","cp":1258,"rarity":"R","tier":"daily","color":"#6366F1","desc":"거친 이빨로 무엇이든 씹어 버리는 용감한 포켓몬."},{"id":"gengar","name":"팬텀","type":"고스트·독","cp":3254,"rarity":"SR","tier":"daily","color":"#7C3AED","desc":"그림자 속에 숨어 장난을 치는 강력한 고스트 포켓몬."},{"id":"dragonite","name":"망나뇽","type":"드래곤·비행","cp":4287,"rarity":"SR","tier":"daily","color":"#F59E0B","desc":"커다란 몸집으로 지구를 16시간 만에 한 바퀴 돈다."},{"id":"charizard","name":"리자몽","type":"불꽃·비행","cp":3266,"rarity":"SSR","tier":"sunday","color":"#EF4444","desc":"입에서 뿜는 작열하는 불꽃은 어떤 바위도 녹여 버린다!"},{"id":"lucario","name":"루카리오","type":"격투·강철","cp":3056,"rarity":"SSR","tier":"sunday","color":"#3B82F6","desc":"파동의 힘으로 보이지 않는 적의 움직임까지 읽어낸다."},{"id":"greninja","name":"개굴닌자","type":"물·악","cp":3001,"rarity":"SSR","tier":"sunday","color":"#2563EB","desc":"물수리검을 날리며 닌자처럼 눈 깜짝할 사이에 움직인다."},{"id":"garchomp","name":"한카리아스","type":"드래곤·땅","cp":4479,"rarity":"SSR","tier":"sunday","color":"#4F46E5","desc":"제트기 같은 속도로 하늘을 가르며 돌진한다."},{"id":"metagross","name":"메타그로스","type":"강철·에스퍼","cp":4286,"rarity":"SSR","tier":"sunday","color":"#64748B","desc":"4개의 뇌가 슈퍼컴퓨터처럼 빠르게 계산한다."},{"id":"rayquaza","name":"레쿠쟈","type":"드래곤·비행","cp":4336,"rarity":"UR","tier":"legend","color":"#10B981","desc":"구름 위 오존층에 살며 하늘을 지배하는 전설의 포켓몬!"},{"id":"mewtwo","name":"뮤츠","type":"에스퍼","cp":4724,"rarity":"UR","tier":"legend","color":"#9333EA","desc":"최강의 염동력을 가진 전설의 포켓몬!"},{"id":"arceus","name":"아르세우스","type":"노말","cp":4510,"rarity":"UR","tier":"legend","color":"#EAB308","desc":"세상을 창조했다고 전해지는 신화의 전설 포켓몬!"}],"jjarimong":[{"id":"pichu","name":"피츄","type":"전기","cp":535,"rarity":"R","tier":"daily","color":"#FDE047","desc":"아직 전기 다루기가 서툴러 놀라면 찌릿찌릿 빛난다."},{"id":"eevee","name":"이브이","type":"노말","cp":1210,"rarity":"R","tier":"daily","color":"#D97706","desc":"복슬복슬한 꼬리와 큰 귀가 매력적인 포켓몬."},{"id":"jigglypuff","name":"푸린","type":"노말·페어리","cp":818,"rarity":"R","tier":"daily","color":"#F472B6","desc":"동그란 눈으로 달콤한 자장가를 불러 준다."},{"id":"piplup","name":"포차마","type":"물","cp":1215,"rarity":"R","tier":"daily","color":"#38BDF8","desc":"자존심이 세고 아장아장 걷는 모습이 너무 귀엽다."},{"id":"rowlet","name":"나몰빼미","type":"풀·비행","cp":1196,"rarity":"R","tier":"daily","color":"#34D399","desc":"동글동글한 몸으로 낮에는 꾸벅꾸벅 졸고 있다."},{"id":"pawmi","name":"빠모","type":"전기","cp":719,"rarity":"SR","tier":"daily","color":"#FB923C","desc":"앞발을 비벼 볼에서 찌릿찌릿 전기를 만든다."},{"id":"pikachu","name":"피카츄","type":"전기","cp":1060,"rarity":"SSR","tier":"sunday","color":"#FACC15","desc":"볼에 전기를 모으는 세상에서 가장 사랑스러운 파트너!"},{"id":"sylveon","name":"님피아","type":"페어리","cp":3470,"rarity":"SSR","tier":"sunday","color":"#EC4899","desc":"리본 모양 더듬이로 다정한 기운을 전해 준다."},{"id":"togetic","name":"토게틱","type":"페어리·비행","cp":1931,"rarity":"SSR","tier":"sunday","color":"#FBBF24","desc":"마음이 따뜻한 사람에게 행복의 가루를 뿌려 준다."},{"id":"alolan_vulpix","name":"알로라 식스테일","type":"얼음","cp":998,"rarity":"SSR","tier":"sunday","color":"#60A5FA","desc":"하얀 눈꽃처럼 반짝이는 여섯 개의 꼬리를 가졌다."},{"id":"gardevoir","name":"가디안","type":"에스퍼·페어리","cp":3497,"rarity":"SSR","tier":"sunday","color":"#10B981","desc":"소중한 트레이너를 지키기 위해 아름다운 힘을 쓴다."},{"id":"mew","name":"뮤","type":"에스퍼","cp":3691,"rarity":"UR","tier":"legend","color":"#F43F5E","desc":"모든 기술을 쓸 수 있는 신비롭고 귀여운 환상의 포켓몬!"},{"id":"celebi","name":"세레비","type":"에스퍼·풀","cp":3691,"rarity":"UR","tier":"legend","color":"#22C55E","desc":"시간을 넘어 숲을 지키는 사랑스러운 환상의 포켓몬!"},{"id":"jirachi","name":"지라치","type":"강철·에스퍼","cp":3691,"rarity":"UR","tier":"legend","color":"#FACC15","desc":"소원을 이루어 준다는 별빛의 환상 포켓몬!"}]};
+const DAILY_SETS = {"ddungmon":{"day1":{"korean":[{"id":"dm-k1-1","type":"choice","prompt":"다음 중 맞춤법이 바르게 쓰인 문장은 무엇일까요?","options":["내일은 꼭 일찍 일어나야 되.","숙제를 다 해야 놀 수 돼.","열심히 하면 훌륭한 사람이 될 거야.","비가 오면 소풍을 못 갈 수도 돼."],"answer":["열심히 하면 훌륭한 사람이 될 거야."],"explanation":"'되다'의 어간 '되-' 뒤에는 '-ㄹ 거야'가 붙어 '될 거야'가 맞습니다. 문장 끝에서는 '돼(=되어)'를 씁니다."},{"id":"dm-k1-2","type":"choice","prompt":"다음 낱말 중 뜻이 비슷한 말끼리 짝지어진 것을 고르세요.","options":["기쁘다 - 슬프다","용감하다 - 씩씩하다","크다 - 작다","빠르다 - 느리다"],"answer":["용감하다 - 씩씩하다"],"explanation":"'용감하다'와 '씩씩하다'는 뜻이 비슷한 유의어이고, 나머지는 반대말입니다."},{"id":"dm-k1-3","type":"write","prompt":"다음 문장에서 '누가'에 해당하는 말(주어)을 찾아 그대로 써 보세요.\n\n\"사나운 리자몽이 하늘 높이 날아올랐다.\"","placeholder":"예: 리자몽이","answer":["리자몽이","사나운 리자몽이"],"explanation":"무엇이 날아올랐는지 나타내는 말은 '리자몽이(사나운 리자몽이)'입니다."},{"id":"dm-k1-4","type":"choice","prompt":"속담 '가는 말이 고와야 오는 말이 곱다'의 뜻으로 알맞은 것은?","options":["말을 빠르게 해야 한다.","내가 남에게 좋게 말해야 남도 나에게 좋게 말한다.","목소리가 커야 잘 들린다.","어려운 말을 많이 써야 멋있다."],"answer":["내가 남에게 좋게 말해야 남도 나에게 좋게 말한다."],"explanation":"내가 먼저 고운 말을 써야 상대방도 나에게 좋은 말로 대답한다는 뜻의 속담입니다."},{"id":"dm-k1-5","type":"choice","prompt":"다음 중 '높임말'이 바르게 쓰인 문장을 모두 고르세요. (2개)","options":["할머니께서 진지를 잡수십니다.","선생님, 제가 밥을 드릴게요.","아버지께서 회사에 가셨습니다.","동생이 나에게 말씀을 하셨다."],"answer":["할머니께서 진지를 잡수십니다.","아버지께서 회사에 가셨습니다."],"explanation":"웃어른의 행동에는 '께서', '잡수시다', '가셨다' 같은 높임 표현을 씁니다."},{"id":"dm-k1-6","type":"write","prompt":"빈칸에 들어갈 알맞은 말('안' 또는 '않')을 써 보세요.\n\n\"오늘은 비가 오지 (   )아서 달리기하기 좋다.\"","placeholder":"안 또는 않","answer":["않"],"explanation":"'-지 않다'는 '아니하다'의 줄임말이므로 '않'을 씁니다."},{"id":"dm-k1-7","type":"choice","prompt":"다음 짧은 글을 읽고 중심 생각을 고르세요.\n\n\"달리기를 꾸준히 하면 심장이 튼튼해지고 체력이 좋아집니다. 또한 땀을 흘리고 나면 기분도 상쾌해져서 공부에 더 잘 집중할 수 있습니다.\"","options":["달리기 신발을 고르는 방법","꾸준한 달리기의 좋은 점","물을 많이 마셔야 하는 이유","마라톤 대회의 역사"],"answer":["꾸준한 달리기의 좋은 점"],"explanation":"심장이 튼튼해지고 기분이 상쾌해진다는 등 달리기의 장점을 설명하고 있습니다."},{"id":"dm-k1-8","type":"choice","prompt":"다음 중 '감각적 표현(소리·모양·냄새 등)'이 가장 잘 드러난 문장은?","options":["개울물이 졸졸졸 흐른다.","오늘 날씨는 맑다.","나는 학교에 간다.","책이 책상 위에 있다."],"answer":["개울물이 졸졸졸 흐른다."],"explanation":"'졸졸졸'은 물 흐르는 소리를 흉내 낸 말로 감각적 표현입니다."},{"id":"dm-k1-9","type":"write","prompt":"다음 괄호 안의 말을 바르게 고쳐 써 보세요.\n\n\"친구가 넘어져서 (어떻해) 해야 할지 걱정됐다.\"","placeholder":"바른 맞춤법 입력","answer":["어떻게"],"explanation":"'어떻게'는 '어떠하게'의 줄임말로 뒤의 '해야'를 꾸며 줍니다. '어떡해'는 '어떻게 해'의 줄임말입니다."},{"id":"dm-k1-10","type":"choice","prompt":"글을 쓸 때 '이어주는 말(접속어)'로 알맞은 것을 고르세요.\n\n\"나는 달리기를 좋아한다. (     ) 비가 많이 오는 날에는 실내에서 줄넘기를 한다.\"","options":["왜냐하면","하지만","따라서","예를 들어"],"answer":["하지만"],"explanation":"앞 내용과 반대되거나 다른 상황을 이어 줄 때는 '하지만'을 씁니다."}],"math":[{"id":"dm-m1-1","type":"write","prompt":"세 자리 수의 덧셈을 계산하세요.\n\n458 + 367 = ?","placeholder":"숫자만 입력","answer":["825"],"explanation":"일의 자리 8+7=15, 십의 자리 1+5+6=12, 백의 자리 1+4+3=8 → 825입니다."},{"id":"dm-m1-2","type":"write","prompt":"세 자리 수의 뺄셈을 계산하세요.\n\n703 - 248 = ?","placeholder":"숫자만 입력","answer":["455"],"explanation":"703에서 248을 빼면 일의 자리 13-8=5, 십의 자리 9-4=5, 백의 자리 6-2=4 → 455입니다."},{"id":"dm-m1-3","type":"choice","prompt":"포켓몬 카드 42장을 6명에게 똑같이 나누어 주려고 합니다. 한 명당 몇 장씩 받을 수 있을까요?","options":["6장","7장","8장","9장"],"answer":["7장"],"explanation":"42 ÷ 6 = 7이므로 한 명당 7장씩 받습니다."},{"id":"dm-m1-4","type":"write","prompt":"다음 곱셈을 계산하세요.\n\n36 × 4 = ?","placeholder":"숫자만 입력","answer":["144"],"explanation":"30×4=120, 6×4=24 → 120+24=144입니다."},{"id":"dm-m1-5","type":"choice","prompt":"나눗셈 29 ÷ 4의 몫과 나머지를 바르게 구한 것은?","options":["몫 6, 나머지 5","몫 7, 나머지 1","몫 7, 나머지 2","몫 8, 나머지 1"],"answer":["몫 7, 나머지 1"],"explanation":"4 × 7 = 28이고 29 - 28 = 1이므로 몫은 7, 나머지는 1입니다."},{"id":"dm-m1-6","type":"choice","prompt":"원 모양에서 원의 중심을 지나는 가장 긴 선분은 무엇이라고 부르나요?","options":["반지름","지름","둘레","변"],"answer":["지름"],"explanation":"원의 중심을 지나고 원 위의 두 점을 잇는 선분을 '지름'이라고 하며 반지름의 2배입니다."},{"id":"dm-m1-7","type":"write","prompt":"반지름이 8cm인 원의 지름은 몇 cm인가요? (숫자만 쓰세요)","placeholder":"숫자만 입력","answer":["16","16cm"],"explanation":"지름 = 반지름 × 2 = 8 × 2 = 16cm입니다."},{"id":"dm-m1-8","type":"choice","prompt":"다음 분수 중 크기가 가장 큰 분수는 무엇일까요?","options":["1/2","1/4","1/6","1/8"],"answer":["1/2"],"explanation":"분자가 1로 같을 때는 분모가 작을수록 더 큰 분수입니다."},{"id":"dm-m1-9","type":"write","prompt":"1km 350m는 모두 몇 m인가요? (숫자만 쓰세요)","placeholder":"숫자만 입력","answer":["1350","1,350","1350m"],"explanation":"1km = 1000m이므로 1000 + 350 = 1350m입니다."},{"id":"dm-m1-10","type":"choice","prompt":"오후 3시 25분부터 50분 동안 축구를 했습니다. 축구가 끝난 시각은 언제일까요?","options":["오후 4시 05분","오후 4시 15분","오후 4시 25분","오후 3시 75분"],"answer":["오후 4시 15분"],"explanation":"3시 25분 + 35분 = 4시 00분, 남은 15분을 더하면 오후 4시 15분입니다."}],"english":[{"id":"dm-e1-1","type":"choice","prompt":"다음 영어 문장의 뜻으로 알맞은 것은?\n\n\"What day is it today?\"","options":["오늘 날씨가 어때?","오늘 무슨 요일이야?","지금 몇 시야?","오늘 몇 월 며칠이야?"],"answer":["오늘 무슨 요일이야?"],"explanation":"'What day is it today?'는 요일을 묻는 표현입니다."},{"id":"dm-e1-2","type":"write","prompt":"'금요일'을 영어로 써 보세요. (첫 글자 대문자 또는 소문자 모두 가능)","placeholder":"예: Monday","answer":["Friday","friday"],"explanation":"금요일은 영어로 Friday입니다."},{"id":"dm-e1-3","type":"choice","prompt":"빈칸에 들어갈 알맞은 be동사는?\n\n\"He (     ) my best friend.\"","options":["am","is","are","do"],"answer":["is"],"explanation":"주어가 He(3인칭 단수)일 때는 be동사 'is'를 씁니다."},{"id":"dm-e1-4","type":"choice","prompt":"'나는 축구를 할 수 있어.'를 영어로 바르게 옮긴 것은?","options":["I like soccer.","I can play soccer.","I have a soccer ball.","Let's play soccer."],"answer":["I can play soccer."],"explanation":"'~할 수 있다'는 조동사 can을 써서 'I can play soccer.'라고 합니다."},{"id":"dm-e1-5","type":"write","prompt":"숫자 '15'를 영어로 써 보세요.","placeholder":"영어 스펠링 입력","answer":["fifteen","Fifteen"],"explanation":"15는 영어로 fifteen입니다."},{"id":"dm-e1-6","type":"choice","prompt":"다음 중 '학용품'이 아닌 단어는 무엇일까요?","options":["pencil","eraser","notebook","strawberry"],"answer":["strawberry"],"explanation":"pencil(연필), eraser(지우개), notebook(공책)은 학용품이고, strawberry는 딸기입니다."},{"id":"dm-e1-7","type":"choice","prompt":"대화에서 빈칸에 들어갈 알맞은 대답은?\n\nA: \"How's the weather?\"\nB: \"(          )\"","options":["I'm ten years old.","It's sunny.","Thank you.","Yes, I do."],"answer":["It's sunny."],"explanation":"날씨를 물을 때는 'It's sunny.(맑아)'처럼 대답합니다."},{"id":"dm-e1-8","type":"write","prompt":"'사과 3개'를 영어로 쓰려고 합니다. 빈칸에 알맞은 단어를 써 보세요.\n\n\"three (        )\"","placeholder":"복수형 주의!","answer":["apples","Apples"],"explanation":"사과가 여러 개(3개)이므로 apple 뒤에 -s를 붙여 apples라고 씁니다."},{"id":"dm-e1-9","type":"choice","prompt":"다음 단어 중 '형제(남자 형제)'를 뜻하는 단어는?","options":["sister","brother","uncle","cousin"],"answer":["brother"],"explanation":"brother는 형/오빠/남동생을 뜻합니다."},{"id":"dm-e1-10","type":"choice","prompt":"'몇 시인가요?'라고 물어볼 때 쓰는 표현은?","options":["What time is it?","What color is it?","How much is it?","Where are you?"],"answer":["What time is it?"],"explanation":"시간을 물을 때는 'What time is it?'이라고 합니다."}]},"day2":{"korean":[{"id":"dm-k2-1","type":"choice","prompt":"다음 중 띄어쓰기가 바르게 된 것은?","options":["나도갈래.","비가 많이 온다.","사과한개 주세요.","학교에간다."],"answer":["비가 많이 온다."],"explanation":"단어와 단어 사이는 띄어 쓰는 것이 원칙입니다. '비가 많이 온다.'가 바릅니다."},{"id":"dm-k2-2","type":"write","prompt":"사자성어 '일석이조'처럼 한 번에 두 가지 이득을 얻는다는 뜻의 속담을 골라 보세요. 아래 빈칸에 '꿩' 또는 '닭' 중 알맞은 말을 넣으세요.\n\n\"(   ) 먹고 알 먹고\"","placeholder":"한 글자 입력","answer":["꿩"],"explanation":"'꿩 먹고 알 먹고'는 한 가지 일로 두 가지 이익을 본다는 뜻입니다."},{"id":"dm-k2-3","type":"choice","prompt":"다음 낱말 중 '반대말'의 짝이 바르지 않은 것은?","options":["높다 - 낮다","넓다 - 좁다","밝다 - 어둡다","따뜻하다 - 포근하다"],"answer":["따뜻하다 - 포근하다"],"explanation":"'따뜻하다'와 '포근하다'는 비슷한 말입니다."},{"id":"dm-k2-4","type":"choice","prompt":"이야기를 읽고 인물의 마음을 파악하는 방법으로 가장 알맞은 것은?","options":["글자 수만 세어 본다.","인물의 말과 행동을 자세히 살펴본다.","제목만 읽고 덮는다.","맨 마지막 줄만 읽는다."],"answer":["인물의 말과 행동을 자세히 살펴본다."],"explanation":"인물이 한 말과 행동, 표정을 보면 마음과 성격을 잘 알 수 있습니다."},{"id":"dm-k2-5","type":"write","prompt":"다음 중 잘못 쓰인 낱말을 바르게 고쳐 써 보세요.\n\n\"우리 반 (반창)을 뽑는 선거를 했다.\"","placeholder":"바른 낱말 입력","answer":["반장"],"explanation":"학급을 대표하는 사람은 '반장'입니다."},{"id":"dm-k2-6","type":"choice","prompt":"문장 부호 중 '큰따옴표(“ ”)'는 언제 쓰나요?","options":["문장이 끝났을 때","소리 내어 한 말을 그대로 적을 때","물어보는 문장 끝에","놀랐을 때"],"answer":["소리 내어 한 말을 그대로 적을 때"],"explanation":"큰따옴표는 인물이 직접 말한 내용을 그대로 나타낼 때 씁니다."},{"id":"dm-k2-7","type":"choice","prompt":"다음 중 국어사전에서 가장 먼저 나오는 낱말은?","options":["가방","나비","다람쥐","사자"],"answer":["가방"],"explanation":"국어사전은 ㄱ, ㄴ, ㄷ, ㄹ... 순서로 나오므로 ㄱ으로 시작하는 '가방'이 가장 먼저입니다."},{"id":"dm-k2-8","type":"write","prompt":"다음 문장에서 '무엇을'에 해당하는 말을 찾아 써 보세요.\n\n\"루카리오가 맛있는 사과를 먹었다.\"","placeholder":"예: 사과를","answer":["사과를","맛있는 사과를"],"explanation":"동작의 대상이 되는 말(목적어)은 '사과를(맛있는 사과를)'입니다."},{"id":"dm-k2-9","type":"choice","prompt":"다음 중 '금지'를 나타내는 안내 문구로 알맞은 것은?","options":["조용히 해 주세요.","들어가지 마시오.","손을 씻읍시다.","책을 제자리에 꽂아 주세요."],"answer":["들어가지 마시오."],"explanation":"'~하지 마시오'는 어떤 행동을 금지할 때 쓰는 표현입니다."},{"id":"dm-k2-10","type":"choice","prompt":"알맞은 낱말을 고르세요.\n\n\"친구가 다쳤을 때는 (     ) 마음이 듭니다.\"","options":["안타까운","상쾌한","뿌듯한","심심한"],"answer":["안타까운"],"explanation":"친구가 다쳐서 가엾고 걱정이 되는 마음은 '안타까운' 마음입니다."}],"math":[{"id":"dm-m2-1","type":"write","prompt":"두 자리 수의 곱셈을 계산하세요.\n\n24 × 15 = ?","placeholder":"숫자만 입력","answer":["360"],"explanation":"24×10=240, 24×5=120 → 240+120=360입니다."},{"id":"dm-m2-2","type":"write","prompt":"나눗셈을 계산해 몫을 쓰세요.\n\n84 ÷ 7 = ?","placeholder":"숫자만 입력","answer":["12"],"explanation":"7×10=70, 7×2=14이므로 84÷7=12입니다."},{"id":"dm-m2-3","type":"choice","prompt":"1보다 작은 소수를 모두 고르세요. (2개)","options":["0.7","1.2","0.3","2.5"],"answer":["0.7","0.3"],"explanation":"소수점 앞의 자연수 부분이 0인 소수(0.7, 0.3)가 1보다 작습니다."},{"id":"dm-m2-4","type":"write","prompt":"0.1이 9개인 소수는 얼마인가요?","placeholder":"소수로 입력 (예: 0.5)","answer":["0.9"],"explanation":"0.1이 9개이면 0.9입니다."},{"id":"dm-m2-5","type":"choice","prompt":"직각삼각형에는 직각이 몇 개 있을까요?","options":["0개","1개","2개","3개"],"answer":["1개"],"explanation":"삼각형에는 직각이 최대 1개만 있을 수 있습니다."},{"id":"dm-m2-6","type":"write","prompt":"1L 200mL + 800mL는 모두 몇 L인가요? (숫자만 쓰세요)","placeholder":"숫자만 입력","answer":["2","2L"],"explanation":"200mL + 800mL = 1000mL = 1L이므로 모두 2L입니다."},{"id":"dm-m2-7","type":"choice","prompt":"다음 중 무게의 단위로 알맞은 것은?","options":["cm, m","g, kg","L, mL","분, 초"],"answer":["g, kg"],"explanation":"무게는 g(그램), kg(킬로그램), t(톤)으로 나타냅니다."},{"id":"dm-m2-8","type":"write","prompt":"피자 한 판을 똑같이 8조각으로 나눈 것 중 3조각은 5/8보다 얼마나 작나요? 분자로 들어갈 숫자를 쓰세요. ( □/8 )","placeholder":"숫자만 입력","answer":["2"],"explanation":"5/8 - 3/8 = 2/8이므로 분자는 2입니다."},{"id":"dm-m2-9","type":"choice","prompt":"489 + 512를 어림하면 약 얼마일까요?","options":["약 800","약 900","약 1000","약 1200"],"answer":["약 1000"],"explanation":"489는 약 500, 512도 약 500이므로 합은 약 1000입니다."},{"id":"dm-m2-10","type":"write","prompt":"한 변의 길이가 9cm인 정사각형의 네 변의 길이의 합은 몇 cm인가요?","placeholder":"숫자만 입력","answer":["36","36cm"],"explanation":"정사각형은 네 변의 길이가 모두 같으므로 9 × 4 = 36cm입니다."}],"english":[{"id":"dm-e2-1","type":"choice","prompt":"'나는 배가 고파요.'를 영어로 바르게 말한 것은?","options":["I'm thirsty.","I'm hungry.","I'm sleepy.","I'm happy."],"answer":["I'm hungry."],"explanation":"hungry는 '배고픈', thirsty는 '목마른'이라는 뜻입니다."},{"id":"dm-e2-2","type":"write","prompt":"'일요일'을 영어로 써 보세요.","placeholder":"영어 스펠링 입력","answer":["Sunday","sunday"],"explanation":"일요일은 영어로 Sunday입니다."},{"id":"dm-e2-3","type":"choice","prompt":"빈칸에 들어갈 알맞은 말은?\n\n\"(     ) you like pizza?\" - \"Yes, I do.\"","options":["Are","Is","Do","Can"],"answer":["Do"],"explanation":"일반동사(like)로 물어보고 'Yes, I do.'로 답하므로 'Do'가 맞습니다."},{"id":"dm-e2-4","type":"choice","prompt":"다음 중 동물 이름이 아닌 것은?","options":["tiger","monkey","elephant","hospital"],"answer":["hospital"],"explanation":"hospital은 '병원'이라는 뜻입니다."},{"id":"dm-e2-5","type":"write","prompt":"'노란색'을 영어로 써 보세요.","placeholder":"영어 스펠링 입력","answer":["yellow","Yellow"],"explanation":"노란색은 yellow입니다."},{"id":"dm-e2-6","type":"choice","prompt":"누군가 처음 만났을 때 하는 인사로 알맞은 것은?","options":["Nice to meet you.","See you tomorrow.","Good night.","Be quiet."],"answer":["Nice to meet you."],"explanation":"처음 만났을 때는 'Nice to meet you.(만나서 반가워)'라고 인사합니다."},{"id":"dm-e2-7","type":"choice","prompt":"'Open the door, please.'의 뜻은 무엇인가요?","options":["창문을 닫아 주세요.","문을 열어 주세요.","앉아 주세요.","일어나 주세요."],"answer":["문을 열어 주세요."],"explanation":"open은 '열다', door는 '문'입니다."},{"id":"dm-e2-8","type":"write","prompt":"단어 'swim'의 뜻을 한글로 써 보세요.","placeholder":"뜻 입력","answer":["수영하다","수영"],"explanation":"swim은 '수영하다'라는 뜻입니다."},{"id":"dm-e2-9","type":"choice","prompt":"다음 중 짝지어진 뜻이 바르지 않은 것은?","options":["winter - 겨울","summer - 여름","spring - 봄","autumn - 눈"],"answer":["autumn - 눈"],"explanation":"autumn은 '가을'입니다. 눈은 snow입니다."},{"id":"dm-e2-10","type":"choice","prompt":"'이것은 무엇인가요?'를 영어로 하면?","options":["Who is this?","What is this?","Where is this?","How is this?"],"answer":["What is this?"],"explanation":"사물을 가리키며 무엇인지 물을 때는 'What is this?'라고 합니다."}]}},"jjarimong":{"day1":{"korean":[{"id":"jm-k1-1","type":"choice","prompt":"다음 그림에 어울리는 소리를 흉내 내는 말(의성어)은?\n\n🐶 강아지가 짖는 소리","options":["야옹야옹","멍멍","음메","삐약삐약"],"answer":["멍멍"],"explanation":"강아지는 '멍멍' 하고 짖어요!"},{"id":"jm-k1-2","type":"write","prompt":"빈칸에 알맞은 받침 글자를 넣어 낱말을 완성해 보세요.\n\n\"하늘에 반짝이는 ( 별 / 달 )... 밤하늘의 둥근 'ㄷ ㅏ ㄹ' 을 한글자로 쓰면?\"","placeholder":"한 글자 입력","answer":["달"],"explanation":"ㄷ + ㅏ + ㄹ = '달'이에요!"},{"id":"jm-k1-3","type":"choice","prompt":"'크다'의 반대말은 무엇일까요?","options":["길다","높다","작다","넓다"],"answer":["작다"],"explanation":"'크다'의 반대말은 '작다'예요."},{"id":"jm-k1-4","type":"choice","prompt":"맞춤법이 바르게 쓰인 낱말을 고르세요.","options":["고구마","고구머","코구마","고쿠마"],"answer":["고구마"],"explanation":"맛있는 노란 간식은 '고구마'라고 써요."},{"id":"jm-k1-5","type":"write","prompt":"아침에 일어나서 부모님께 드리는 바른 인사말을 써 보세요.\n\n\"안녕히 (     )?\"","placeholder":"3글자 입력","answer":["주무셨어요","주무셨나요"],"explanation":"아침에는 '안녕히 주무셨어요?' 하고 인사해요."},{"id":"jm-k1-6","type":"choice","prompt":"다음 중 '과일'이 아닌 것을 고르세요.","options":["딸기","포도","토끼","수박"],"answer":["토끼"],"explanation":"토끼는 귀여운 동물이에요."},{"id":"jm-k1-7","type":"choice","prompt":"짧은 글을 읽고 피카츄가 먹은 것을 고르세요.\n\n\"피카츄가 빨갛고 달콤한 딸기를 냠냠 먹었어요.\"","options":["사과","딸기","바나나","빵"],"answer":["딸기"],"explanation":"피카츄는 빨갛고 달콤한 '딸기'를 먹었어요."},{"id":"jm-k1-8","type":"write","prompt":"빈칸에 들어갈 알맞은 글자를 써 보세요.\n\n\"봄에는 예쁜 ( ㄲ ㅗ ㅊ ) 이 피어요.\"","placeholder":"한 글자 입력","answer":["꽃"],"explanation":"ㄲ + ㅗ + ㅊ = '꽃'이에요!"},{"id":"jm-k1-9","type":"choice","prompt":"모양을 흉내 내는 말로 알맞은 것은?\n\n\"별이 하늘에서 (     ) 빛나요.\"","options":["반짝반짝","쿵쾅쿵쾅","첨벙첨벙","우르르"],"answer":["반짝반짝"],"explanation":"별이 빛나는 모양은 '반짝반짝'이라고 표현해요."},{"id":"jm-k1-10","type":"choice","prompt":"두 낱말의 뜻이 서로 반대인 짝을 고르세요.","options":["덥다 - 춥다","예쁘다 - 곱다","기쁘다 - 즐겁다","빠르다 - 날래다"],"answer":["덥다 - 춥다"],"explanation":"'덥다'와 '춥다'는 서로 반대말이에요."}],"math":[{"id":"jm-m1-1","type":"write","prompt":"10을 만들어 보세요!\n\n7 + (   ) = 10","placeholder":"숫자만 입력","answer":["3"],"explanation":"7과 3을 모으면 10이 돼요!"},{"id":"jm-m1-2","type":"write","prompt":"받아올림이 있는 덧셈이에요. 계산해 볼까요?\n\n18 + 6 = ?","placeholder":"숫자만 입력","answer":["24"],"explanation":"18에 2를 더하면 20, 남은 4를 더하면 24예요!"},{"id":"jm-m1-3","type":"write","prompt":"받아내림이 있는 뺄셈이에요.\n\n25 - 7 = ?","placeholder":"숫자만 입력","answer":["18"],"explanation":"25에서 5를 빼면 20, 2를 더 빼면 18이에요!"},{"id":"jm-m1-4","type":"choice","prompt":"5씩 뛰어 세기를 할 때 빈칸에 알맞은 수는?\n\n15 - 20 - (   ) - 30 - 35","options":["21","22","25","28"],"answer":["25"],"explanation":"20에서 5만큼 더 커지면 25예요."},{"id":"jm-m1-5","type":"choice","prompt":"시계의 짧은바늘이 4와 5 사이에 있고, 긴바늘이 6을 가리키고 있어요. 몇 시 몇 분일까요?","options":["4시","4시 30분","5시 30분","6시 20분"],"answer":["4시 30분"],"explanation":"긴바늘이 6에 있으면 30분이고, 짧은바늘이 4를 지났으므로 4시 30분이에요."},{"id":"jm-m1-6","type":"write","prompt":"두 자리 수의 덧셈을 계산해 보세요.\n\n34 + 25 = ?","placeholder":"숫자만 입력","answer":["59"],"explanation":"30+20=50, 4+5=9 → 합하면 59예요!"},{"id":"jm-m1-7","type":"choice","prompt":"규칙을 찾아 다음에 올 모양을 고르세요.\n\n⭐ ❤️ 🌙 ⭐ ❤️ 🌙 ⭐ (   )","options":["⭐","❤️","🌙","⚡"],"answer":["❤️"],"explanation":"별-하트-달 순서가 반복되므로 ⭐ 다음에는 ❤️가 와요."},{"id":"jm-m1-8","type":"write","prompt":"이브이에게 사탕이 16개 있었는데 친구 푸린에게 9개를 주었어요. 남은 사탕은 몇 개일까요?","placeholder":"숫자만 입력","answer":["7","7개"],"explanation":"16 - 9 = 7개 남아요!"},{"id":"jm-m1-9","type":"choice","prompt":"다음 수 중에서 가장 큰 수는 무엇일까요?","options":["49","62","58","39"],"answer":["62"],"explanation":"십의 자리 숫자가 6인 62가 가장 커요."},{"id":"jm-m1-10","type":"write","prompt":"10이 4개, 1이 7개인 수는 얼마일까요?","placeholder":"숫자만 입력","answer":["47"],"explanation":"40 + 7 = 47이에요!"}],"english":[{"id":"jm-e1-1","type":"choice","prompt":"[Sounds Great 5] 다음 중 'ar' 소리가 들어간 단어는 무엇일까요?","options":["car","cat","cup","cap"],"answer":["car"],"explanation":"c-ar (자동차)는 'ar' 소리가 나요!"},{"id":"jm-e1-2","type":"write","prompt":"[Sounds Great 5] 별(⭐)을 뜻하는 'ar' 단어를 완성해 써 보세요.\n\nst _ _ → 전체 단어를 쓰세요!","placeholder":"예: star","answer":["star","Star"],"explanation":"st + ar = star(별)예요!"},{"id":"jm-e1-3","type":"choice","prompt":"[Sounds Great 5] 'or' 소리가 들어간 단어를 모두 고르세요. (2개)","options":["fork","corn","book","moon"],"answer":["fork","corn"],"explanation":"fork(포크)와 corn(옥수수)에 'or' 소리가 들어가요."},{"id":"jm-e1-4","type":"choice","prompt":"[Sounds Great 5] 다음 중 'bird(새)'와 같은 'ir / ur / er' 소리를 가진 단어는?","options":["girl","ball","cake","bike"],"answer":["girl"],"explanation":"bird와 girl은 둘 다 'ir' 소리가 나요!"},{"id":"jm-e1-5","type":"write","prompt":"[Sounds Great 5] 달(🌙)을 뜻하는 'oo' 단어를 써 보세요.\n\nm _ _ n","placeholder":"전체 단어 입력","answer":["moon","Moon"],"explanation":"m + oo + n = moon(달)이에요!"},{"id":"jm-e1-6","type":"choice","prompt":"[Sounds Great 5] 'ou' 또는 'ow' 소리가 나는 짝을 고르세요.","options":["house - cow","rain - day","boy - book","sun - fun"],"answer":["house - cow"],"explanation":"house(ou)와 cow(ow)는 같은 '아우' 소리가 나요!"},{"id":"jm-e1-7","type":"write","prompt":"[Sounds Great 5] 장난감(🧸)을 뜻하는 'oy' 단어를 써 보세요.\n\nt _ _","placeholder":"전체 단어 입력","answer":["toy","Toy"],"explanation":"t + oy = toy(장난감)예요!"},{"id":"jm-e1-8","type":"choice","prompt":"[Sounds Great 5] 'coin(동전)'과 모음 소리가 같은 단어는 무엇일까요?","options":["boy","box","boat","bed"],"answer":["boy"],"explanation":"oi(coin)와 oy(boy)는 둘 다 '오이' 소리가 나요!"},{"id":"jm-e1-9","type":"choice","prompt":"[Sounds Great 5] 묵음 'kn'(n 소리만 남)이 들어간 단어는?","options":["knee","kite","king","key"],"answer":["knee"],"explanation":"knee(무릎)는 k 소리가 안 나고 '니'라고 읽어요."},{"id":"jm-e1-10","type":"write","prompt":"[Sounds Great 5] 전화기(📱)를 뜻하는 'ph' 단어를 완성해 보세요.\n\n_ _ one → 전체 단어를 쓰세요!","placeholder":"전체 단어 입력","answer":["phone","Phone"],"explanation":"ph는 'f' 소리가 나서 phone(전화기)이라고 읽어요!"}]},"day2":{"korean":[{"id":"jm-k2-1","type":"choice","prompt":"개구리가 물속으로 뛰어드는 소리로 알맞은 것은?","options":["폴짝폴짝","풍덩","살금살금","사각사각"],"answer":["풍덩"],"explanation":"물속에 뛰어드는 소리는 '풍덩'이에요."},{"id":"jm-k2-2","type":"write","prompt":"동물원에서 볼 수 있는 목이 긴 동물 이름을 써 보세요.\n\n\"ㄱ ㅣ ㄹ ㅣ ㄴ\"","placeholder":"두 글자 입력","answer":["기린"],"explanation":"ㄱ+ㅣ = 기, ㄹ+ㅣ+ㄴ = 린 → '기린'이에요!"},{"id":"jm-k2-3","type":"choice","prompt":"'길다'의 반대말은 무엇일까요?","options":["높다","짧다","무겁다","멀다"],"answer":["짧다"],"explanation":"'길다'의 반대말은 '짧다'예요."},{"id":"jm-k2-4","type":"choice","prompt":"다음 중 바르게 쓴 낱말은?","options":["토기","토끼","도끼","또끼"],"answer":["토끼"],"explanation":"귀가 긴 귀여운 동물은 '토끼'예요."},{"id":"jm-k2-5","type":"write","prompt":"밥을 먹기 전에 하는 고운 인사말 빈칸을 채워 보세요.\n\n\"잘 (     )습니다!\"","placeholder":"두 글자 입력","answer":["먹겠"],"explanation":"밥 먹기 전에는 '잘 먹겠습니다!' 하고 인사해요."},{"id":"jm-k2-6","type":"choice","prompt":"다음 중 탈것이 아닌 것은?","options":["비행기","기차","자전거","호랑이"],"answer":["호랑이"],"explanation":"호랑이는 동물이고 나머지는 탈것이에요."},{"id":"jm-k2-7","type":"choice","prompt":"글을 읽고 토게피가 어디에 갔는지 고르세요.\n\n\"토게피는 맑은 날 엄마와 함께 공원에 놀러 갔어요.\"","options":["바다","공원","병원","학교"],"answer":["공원"],"explanation":"토게피는 엄마와 함께 '공원'에 놀러 갔어요."},{"id":"jm-k2-8","type":"write","prompt":"하얀 눈이 내리는 계절은 언제인가요?\n\n\"ㄱ ㅕ ㅇ ㅜ ㄹ\"","placeholder":"두 글자 입력","answer":["겨울"],"explanation":"눈이 내리는 계절은 '겨울'이에요!"},{"id":"jm-k2-9","type":"choice","prompt":"다음 중 '맛'을 나타내는 말이 아닌 것은?","options":["달콤하다","새콤하다","매콤하다","동그랗다"],"answer":["동그랗다"],"explanation":"'동그랗다'는 모양을 나타내는 말이에요."},{"id":"jm-k2-10","type":"choice","prompt":"서로 비슷한 말끼리 묶인 것은?","options":["웃다 - 울다","예쁘다 - 아름답다","가다 - 오다","열다 - 닫다"],"answer":["예쁘다 - 아름답다"],"explanation":"'예쁘다'와 '아름답다'는 뜻이 비슷한 말이에요."}],"math":[{"id":"jm-m2-1","type":"write","prompt":"두 수의 합을 구하세요.\n\n27 + 15 = ?","placeholder":"숫자만 입력","answer":["42"],"explanation":"20+10=30, 7+5=12 → 합하면 42예요!"},{"id":"jm-m2-2","type":"write","prompt":"뺄셈을 해 보세요.\n\n43 - 18 = ?","placeholder":"숫자만 입력","answer":["25"],"explanation":"43에서 10을 빼면 33, 8을 더 빼면 25예요!"},{"id":"jm-m2-3","type":"choice","prompt":"2씩 뛰어 세기! 빈칸에 알맞은 수는?\n\n12 - 14 - 16 - (   ) - 20","options":["17","18","19","22"],"answer":["18"],"explanation":"16보다 2 큰 수는 18이에요."},{"id":"jm-m2-4","type":"write","prompt":"몬스터볼 20개 중에서 6개를 사용했어요. 남은 몬스터볼은 몇 개일까요?","placeholder":"숫자만 입력","answer":["14","14개"],"explanation":"20 - 6 = 14개 남았어요!"},{"id":"jm-m2-5","type":"choice","prompt":"긴바늘이 12를 가리키고 짧은바늘이 9를 가리키면 몇 시일까요?","options":["12시","9시","9시 30분","6시"],"answer":["9시"],"explanation":"긴바늘이 12에 있을 때는 정각이므로 9시예요."},{"id":"jm-m2-6","type":"choice","prompt":"동전 10원짜리 5개와 1원짜리 3개를 모으면 모두 얼마일까요?","options":["35원","50원","53원","8원"],"answer":["53원"],"explanation":"10이 5개면 50, 1이 3개면 3 → 53원이에요!"},{"id":"jm-m2-7","type":"write","prompt":"세 수의 덧셈을 해 보세요.\n\n6 + 4 + 9 = ?","placeholder":"숫자만 입력","answer":["19"],"explanation":"6+4=10을 먼저 만들고 9를 더하면 19예요!"},{"id":"jm-m2-8","type":"choice","prompt":"다음 중 둥근 공 모양의 물건은 무엇일까요?","options":["주사위","축구공","딱풀","공책"],"answer":["축구공"],"explanation":"축구공은 어느 쪽에서 보아도 둥근 공 모양이에요."},{"id":"jm-m2-9","type":"write","prompt":"10씩 뛰어 셀 때 60 다음 수는 무엇일까요?","placeholder":"숫자만 입력","answer":["70"],"explanation":"60보다 10 큰 수는 70이에요."},{"id":"jm-m2-10","type":"choice","prompt":"45보다 크고 52보다 작은 수를 모두 고르세요. (2개)","options":["44","48","50","55"],"answer":["48","50"],"explanation":"45와 52 사이에 있는 수는 48과 50이에요."}],"english":[{"id":"jm-e2-1","type":"choice","prompt":"[Sounds Great 5] 다음 중 'aw' 소리가 들어간 단어는?","options":["draw","door","duck","desk"],"answer":["draw"],"explanation":"draw(그리다)에 'aw' 소리가 들어가요!"},{"id":"jm-e2-2","type":"write","prompt":"[Sounds Great 5] 돼지 농장(🌾)을 뜻하는 'ar' 단어를 완성해 보세요.\n\nf _ _ m → 전체 단어를 쓰세요!","placeholder":"전체 단어 입력","answer":["farm","Farm"],"explanation":"f + ar + m = farm(농장)이에요!"},{"id":"jm-e2-3","type":"choice","prompt":"[Sounds Great 5] 'turtle(거북이)'의 'ur'과 소리가 같은 단어는?","options":["nurse","nose","nine","net"],"answer":["nurse"],"explanation":"turtle(ur)과 nurse(ur)는 같은 '얼' 소리가 나요!"},{"id":"jm-e2-4","type":"write","prompt":"[Sounds Great 5] 구름(☁️)을 뜻하는 'ou' 단어를 써 보세요.\n\ncl _ _ d","placeholder":"전체 단어 입력","answer":["cloud","Cloud"],"explanation":"cl + ou + d = cloud(구름)예요!"},{"id":"jm-e2-5","type":"choice","prompt":"[Sounds Great 5] 다음 중 'wr'로 시작하는 단어(w가 묵음)는?","options":["write","white","water","wind"],"answer":["write"],"explanation":"write(쓰다)는 w 소리가 안 나고 '라이트'라고 읽어요."},{"id":"jm-e2-6","type":"choice","prompt":"[Sounds Great 5] 'owl(부엉이)'과 같은 소리를 가진 'ou' 단어는?","options":["mouse","milk","map","mop"],"answer":["mouse"],"explanation":"owl(ow)과 mouse(ou)는 둘 다 '아우' 소리가 나요!"},{"id":"jm-e2-7","type":"write","prompt":"[Sounds Great 5] 책(📖)을 뜻하는 'oo' 단어를 써 보세요.\n\nb _ _ k","placeholder":"전체 단어 입력","answer":["book","Book"],"explanation":"b + oo + k = book(책)이에요!"},{"id":"jm-e2-8","type":"choice","prompt":"[Sounds Great 5] 'dolphin(돌고래)'에서 'ph'는 어떤 소리가 날까요?","options":["f 소리","p 소리","h 소리","s 소리"],"answer":["f 소리"],"explanation":"p와 h가 만나면 'f(프)' 소리가 나요!"},{"id":"jm-e2-9","type":"choice","prompt":"[Sounds Great 5] 'horse(말)'에 들어간 파닉스 소리는 무엇일까요?","options":["or","ar","oo","oy"],"answer":["or"],"explanation":"h-or-se에는 'or' 소리가 들어가요."},{"id":"jm-e2-10","type":"write","prompt":"[Sounds Great 5] 공원(🌳)을 뜻하는 'ar' 단어를 완성해 보세요.\n\np _ _ k → 전체 단어를 쓰세요!","placeholder":"전체 단어 입력","answer":["park","Park"],"explanation":"p + ar + k = park(공원)이에요!"}]}}};
+
+const state = {
+  progress: null,   // Drive study_progress.json 스키마 (localStorage 캐시 + 동기화)
+  questions: null,  // Drive daily_questions.json 스키마 (localStorage 캐시)
+  data: null,       // 화면용 요약 (기존 api/load 응답과 동일한 모양)
+  screen: "select", // select | home | quiz | result
+  childId: null,
+  tab: "today", // today | wrong | pokedex
+  quiz: null, // { subject, isSunday, isBonus, questions, idx, answers }
+  result: null,
+  boxModal: null, // { opening: bool, pokemon: obj, is_new: bool }
+  tradeModal: null, // { myPick: id|null, otherPick: id|null }
+};
+
+const SUBJECT_META = {
+  korean: { name: "국어", emoji: "📖", desc: "어휘·독해·맞춤법 10문항" },
+  math: { name: "수학", emoji: "🔢", desc: "연산·도형·사고력 10문항" },
+  english: { name: "영어", emoji: "🔤", desc: "단어·파닉스·회화 10문항" },
+};
+
+/* ============================================================
+   포켓몬 학습 PWA — 클라이언트 전용 로직
+   기존 Flask(app.py) 백엔드의 학습·채점·보상·교환 로직을 그대로 JS로 포팅.
+   - 문제: Apps Script(GET) → Drive daily_questions.json, 없으면 내장 DAILY_SETS
+   - 진도: localStorage 캐시 + Apps Script(POST) → Drive study_progress.json
+   ============================================================ */
+
+const LS_PROGRESS = "pokemonStudyProgressV1";
+const LS_QUESTIONS = "pokemonStudyQuestionsV1";
+const LS_PENDING = "pokemonStudySyncPendingV1";
+// localStorage에서 Apps Script URL을 덮어쓰고 싶을 때 쓰는 키 (아무 키나 하나에 URL을 넣으면 됩니다)
+const LS_URL_KEYS = ["pokemonStudyAppsScriptUrl", "pokemon_study_apps_script_url", "APPS_SCRIPT_URL"];
+const CHILD_IDS = ["ddungmon", "jjarimong"];
+const SUBJECTS = ["korean", "math", "english"];
+const SUBJECT_LABEL_KR = { korean: "국어", math: "수학", english: "영어" };
+const KST_MS = 9 * 60 * 60 * 1000;
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+function kstNow() { return new Date(Date.now() + KST_MS); }
+function kstDateStr(dt) { return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`; }
+function todayStr() { return kstDateStr(kstNow()); }
+function kstIsoNow() {
+  const d = kstNow();
+  return `${kstDateStr(d)}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}+09:00`;
+}
+function parseYmd(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
+  return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null;
+}
+function ordinalOf(s) {
+  const p = parseYmd(s);
+  return p ? Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86400000) + 719163 : 0;
+}
+function dayKeyFor(s) { return ordinalOf(s) % 2 === 1 ? "day1" : "day2"; }
+function addDays(s, delta) {
+  const p = parseYmd(s);
+  const t = new Date(Date.UTC(p.y, p.m - 1, p.d) + delta * 86400000);
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+}
+function dowOf(s) { const p = parseYmd(s); return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay(); }
+function weekKeyFor(s) { return addDays(s, -((dowOf(s) + 6) % 7)); }
+function weekDaysFor(tStr) {
+  const monday = weekKeyFor(tStr);
+  const labels = ["월", "화", "수", "목", "금", "토", "일"];
+  return labels.map((label, i) => {
+    const date = addDays(monday, i);
+    return { date, label, is_sunday: i === 6, is_today: date === tStr };
+  });
+}
+function pyRound(x) {
+  const f = Math.floor(x), d = x - f;
+  if (d > 0.5) return f + 1;
+  if (d < 0.5) return f;
+  return f % 2 === 0 ? f : f + 1;
+}
+function getAppsScriptUrl() {
+  try {
+    const sp = new URLSearchParams(location.search);
+    const qp = sp.get("appsScriptUrl") || sp.get("api");
+    if (qp && /^https:\/\//i.test(qp)) return qp;
+  } catch (_) {}
+  try {
+    for (const k of LS_URL_KEYS) {
+      const v = (localStorage.getItem(k) || "").trim();
+      if (v && /^https:\/\//i.test(v)) return v;
+    }
+  } catch (_) {}
+  return DEFAULT_APPS_SCRIPT_URL;
+}
+
+/* ---------- 진행상황 정규화 / 직렬화 ---------- */
+function emptyRewards() {
+  return {
+    weekly_xp: 0, total_xp: 0, daily_boxes: 0, sunday_boxes: 0, legend_boxes: 0, collection: [],
+    week_key: weekKeyFor(todayStr()), boxes_opened_week: 0, total_boxes_opened: 0,
+    last_daily_date: "", last_sunday_date: "", last_legend_month: ""
+  };
+}
+function emptyProgress() {
+  const children = {};
+  for (const cid of CHILD_IDS) children[cid] = { attempts: [], wrong_notes: [], rewards: emptyRewards() };
+  return { updated_at: "", source: "pwa", children };
+}
+function parseMaybeJson(v, fallback) {
+  if (v == null) return fallback;
+  if (typeof v === "string") { try { return JSON.parse(v); } catch (_) { return fallback; } }
+  return v;
+}
+function normalizeNote(n) {
+  if (!n || typeof n !== "object") return null;
+  const qObj = n.question_json != null ? parseMaybeJson(n.question_json, {}) : (n.question || {});
+  const q = (qObj && typeof qObj === "object") ? qObj : {};
+  let ua = n.user_answer_json !== undefined ? n.user_answer_json : n.user_answer;
+  if (typeof ua === "string") { try { ua = JSON.parse(ua); } catch (_) { /* 문자열 답 그대로 유지 */ } }
+  return {
+    id: (n.id === undefined || n.id === null || n.id === "") ? null : n.id,
+    subject: n.subject || "korean",
+    question_id: n.question_id || q.id || "",
+    question: q,
+    user_answer: ua,
+    date_str: n.date_str || "",
+    mastered: Number(n.mastered) ? 1 : 0,
+    created_at: n.created_at || ""
+  };
+}
+function normalizeProgress(p) {
+  const out = emptyProgress();
+  if (!p || typeof p !== "object") return out;
+  out.updated_at = p.updated_at || "";
+  out.source = p.source || "pwa";
+  out.children = {};
+  const curWeek = weekKeyFor(todayStr());
+  for (const cid of CHILD_IDS) {
+    const src = (p.children && p.children[cid]) || {};
+    const rewards = Object.assign(emptyRewards(), (src.rewards && typeof src.rewards === "object") ? src.rewards : {});
+    for (const k of ["weekly_xp", "total_xp", "daily_boxes", "sunday_boxes", "legend_boxes", "boxes_opened_week", "total_boxes_opened"]) {
+      rewards[k] = Number(rewards[k]) || 0;
+    }
+    rewards.collection = Array.isArray(rewards.collection) ? rewards.collection.filter(x => x && typeof x === "object") : [];
+    if (!rewards.week_key) rewards.week_key = curWeek;
+    rewards.last_daily_date = rewards.last_daily_date || "";
+    rewards.last_sunday_date = rewards.last_sunday_date || "";
+    rewards.last_legend_month = rewards.last_legend_month || "";
+
+    const attempts = Array.isArray(src.attempts) ? src.attempts.filter(a => a && typeof a === "object").map(a => ({
+      date_str: a.date_str || "",
+      subject: a.subject || "",
+      score: Number(a.score) || 0,
+      total: Number(a.total) || 0,
+      xp_earned: Number(a.xp_earned) || 0,
+      created_at: a.created_at || ""
+    })) : [];
+
+    const notes = (Array.isArray(src.wrong_notes) ? src.wrong_notes : []).map(normalizeNote).filter(Boolean);
+    const used = new Set();
+    let maxNum = 0;
+    for (const n of notes) {
+      if (n.id !== null) {
+        used.add(String(n.id));
+        const v = Number(n.id);
+        if (Number.isFinite(v) && v > maxNum) maxNum = v;
+      }
+    }
+    let nextId = maxNum + 1;
+    for (const n of notes) {
+      if (n.id === null) {
+        while (used.has(String(nextId))) nextId++;
+        n.id = nextId;
+        used.add(String(nextId));
+        nextId++;
+      }
+    }
+    out.children[cid] = { attempts, wrong_notes: notes, rewards };
+  }
+  return out;
+}
+function serializeNote(n) {
+  return {
+    id: n.id,
+    subject: n.subject,
+    question_id: n.question_id,
+    question_json: JSON.stringify(n.question || {}),
+    user_answer_json: JSON.stringify(n.user_answer === undefined ? null : n.user_answer),
+    date_str: n.date_str,
+    mastered: n.mastered ? 1 : 0,
+    created_at: n.created_at
+  };
+}
+function progressToWire() {
+  const out = { updated_at: state.progress.updated_at, source: "pwa", children: {} };
+  for (const cid of CHILD_IDS) {
+    const c = state.progress.children[cid];
+    out.children[cid] = {
+      attempts: c.attempts.map(a => ({
+        date_str: a.date_str, subject: a.subject, score: a.score, total: a.total,
+        xp_earned: a.xp_earned, created_at: a.created_at
+      })),
+      wrong_notes: c.wrong_notes.map(serializeNote),
+      rewards: Object.assign({}, c.rewards)
+    };
+  }
+  return out;
+}
+function normalizeQuestions(q) {
+  const base = { updated_at: "", pokemon_pool: POKEMON_POOL, dates: {} };
+  if (!q || typeof q !== "object") return base;
+  return {
+    updated_at: q.updated_at || "",
+    pokemon_pool: (q.pokemon_pool && typeof q.pokemon_pool === "object") ? q.pokemon_pool : POKEMON_POOL,
+    dates: (q.dates && typeof q.dates === "object") ? q.dates : {}
+  };
+}
+function progressHasContent(p) {
+  if (!p || !p.children) return false;
+  for (const cid of CHILD_IDS) {
+    const c = p.children[cid];
+    if (!c) continue;
+    if ((c.attempts || []).length || (c.wrong_notes || []).length) return true;
+    const r = c.rewards || {};
+    if (r.weekly_xp || r.total_xp || r.daily_boxes || r.sunday_boxes || r.legend_boxes || (r.collection || []).length) return true;
+  }
+  return false;
+}
+function loadLocal() {
+  let progress = null, questions = null;
+  try { const s = localStorage.getItem(LS_PROGRESS); if (s) progress = JSON.parse(s); } catch (_) {}
+  try { const s = localStorage.getItem(LS_QUESTIONS); if (s) questions = JSON.parse(s); } catch (_) {}
+  state.progress = normalizeProgress(progress);
+  state.questions = normalizeQuestions(questions);
+}
+function saveLocalProgress() {
+  try { localStorage.setItem(LS_PROGRESS, JSON.stringify(progressToWire())); } catch (_) {}
+}
+function saveLocalQuestions() {
+  try { localStorage.setItem(LS_QUESTIONS, JSON.stringify(state.questions)); } catch (_) {}
+}
+
+/* ---------- 요약(진도) 계산 — app.py build_child_summary 포팅 ---------- */
+function ensureWeekReset(rew) {
+  const wk = weekKeyFor(todayStr());
+  if (rew.week_key !== wk) {
+    rew.weekly_xp = 0;
+    rew.boxes_opened_week = 0;
+    rew.week_key = wk;
+    return true;
+  }
+  return false;
+}
+function cmpNoteIdAsc(a, b) {
+  const na = Number(a), nb = Number(b);
+  if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+  return String(a).localeCompare(String(b));
+}
+function buildChildSummary(cid) {
+  const c = state.progress.children[cid];
+  const rew = c.rewards;
+  const tStr = todayStr();
+  const isSun = dowOf(tStr) === 0;
+  ensureWeekReset(rew);
+
+  const todayDone = {};
+  for (const a of c.attempts) {
+    if (a.date_str === tStr) todayDone[a.subject] = { score: a.score, total: a.total, xp: a.xp_earned };
+  }
+
+  const days = weekDaysFor(tStr);
+  const weekDateSet = new Set(days.map(d => d.date));
+  const doneByDate = {};
+  for (const a of c.attempts) {
+    if (weekDateSet.has(a.date_str)) {
+      doneByDate[a.date_str] = doneByDate[a.date_str] || {};
+      doneByDate[a.date_str][a.subject] = { score: a.score, total: a.total };
+    }
+  }
+  for (const d of days) {
+    const subs = doneByDate[d.date] || {};
+    d.done_count = Object.keys(subs).length;
+    d.subjects = Object.keys(subs);
+  }
+
+  const wrongList = c.wrong_notes
+    .filter(n => !n.mastered)
+    .slice()
+    .sort((a, b) => cmpNoteIdAsc(b.id, a.id))
+    .map(n => ({ note_id: n.id, subject: n.subject, date_str: n.date_str, question: n.question || {}, user_answer: n.user_answer }));
+
+  const monthPrefix = tStr.slice(0, 7);
+  const monthDates = new Set();
+  for (const a of c.attempts) if (String(a.date_str).startsWith(monthPrefix)) monthDates.add(a.date_str);
+
+  let bonusToday = 0;
+  for (const a of c.attempts) if (a.date_str === tStr && (a.subject === "bonus_1" || a.subject === "bonus_2")) bonusToday++;
+
+  return {
+    child_id: cid,
+    date: tStr,
+    is_sunday: isSun,
+    today_done: todayDone,
+    bonus_done_today: bonusToday,
+    week_days: days,
+    weekly_xp: rew.weekly_xp,
+    total_xp: rew.total_xp,
+    monthly_days: monthDates.size,
+    daily_boxes: rew.daily_boxes,
+    sunday_boxes: rew.sunday_boxes,
+    legend_boxes: rew.legend_boxes,
+    boxes_available: rew.daily_boxes + rew.sunday_boxes + rew.legend_boxes,
+    total_boxes_opened: rew.total_boxes_opened,
+    collection: rew.collection,
+    wrong_count: wrongList.length,
+    wrong_notes: wrongList
+  };
+}
+function buildLoadData() {
+  const tStr = todayStr();
+  const dows = ["일", "월", "화", "수", "목", "금", "토"];
+  return {
+    today: tStr,
+    weekday_kr: dows[dowOf(tStr)],
+    is_sunday: dowOf(tStr) === 0,
+    children: { ddungmon: buildChildSummary("ddungmon"), jjarimong: buildChildSummary("jjarimong") },
+    pokemon_pool: (state.questions && state.questions.pokemon_pool) || POKEMON_POOL
+  };
+}
+
+/* ---------- Apps Script(Drive) 동기화 ---------- */
+function getPending() { try { return localStorage.getItem(LS_PENDING) === "1"; } catch (_) { return false; } }
+let syncInFlight = false;
+let syncQueued = false;
+async function pushProgress() {
+  const url = getAppsScriptUrl();
+  if (!url) return false;
+  if (syncInFlight) { syncQueued = true; return false; }
+  syncInFlight = true;
+  let ok = false;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ progress: progressToWire() }),
+      redirect: "follow"
+    });
+    ok = !!res.ok;
+  } catch (_) { ok = false; }
+  syncInFlight = false;
+  try { if (ok) localStorage.removeItem(LS_PENDING); else localStorage.setItem(LS_PENDING, "1"); } catch (_) {}
+  if (syncQueued) { syncQueued = false; pushProgress(); }
+  return ok;
+}
+function adoptRemoteProgress(remote) {
+  const local = state.progress;
+  const tStr = todayStr();
+  const curWeek = weekKeyFor(tStr);
+  const curMonth = tStr.slice(0, 7);
+  for (const cid of CHILD_IDS) {
+    const rc = remote.children[cid];
+    const rr = rc.rewards;
+    const lr = (local && local.children && local.children[cid]) ? local.children[cid].rewards : null;
+    if (rr.week_key !== curWeek) { rr.week_key = curWeek; rr.weekly_xp = 0; rr.boxes_opened_week = 0; }
+    if (!rr.last_daily_date) {
+      const done = new Set();
+      for (const a of rc.attempts) if (a.date_str === tStr && SUBJECTS.includes(a.subject)) done.add(a.subject);
+      if (done.size === 3) rr.last_daily_date = tStr;
+      else if (lr && lr.last_daily_date) rr.last_daily_date = lr.last_daily_date;
+    }
+    if (!rr.last_sunday_date) {
+      if (rc.attempts.some(a => a.date_str === tStr && a.subject === "sunday_review")) rr.last_sunday_date = tStr;
+      else if (lr && lr.last_sunday_date) rr.last_sunday_date = lr.last_sunday_date;
+    }
+    if (!rr.last_legend_month) {
+      if (lr && lr.last_legend_month) rr.last_legend_month = lr.last_legend_month;
+      else {
+        for (const p of rr.collection) {
+          if (p && p.tier === "legend" && String(p.obtained_at || "").startsWith(curMonth)) { rr.last_legend_month = curMonth; break; }
+        }
+      }
+    }
+    if (!rr.boxes_opened_week && lr && lr.boxes_opened_week) rr.boxes_opened_week = lr.boxes_opened_week;
+    if (!rr.total_boxes_opened && lr && lr.total_boxes_opened) rr.total_boxes_opened = lr.total_boxes_opened;
+  }
+  state.progress = remote;
+  saveLocalProgress();
+}
+async function pullFromServer() {
+  const url = getAppsScriptUrl();
+  if (!url) return;
+  let json = null;
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    const res = await fetch(url, { method: "GET", cache: "no-store", signal: ctl.signal, redirect: "follow" });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    json = await res.json();
+  } catch (_) { return; }
+  if (!json || typeof json !== "object") return;
+
+  let changed = false;
+  if (json.questions && typeof json.questions === "object") {
+    const q = json.questions;
+    if (q.dates && typeof q.dates === "object" && Object.keys(q.dates).length) {
+      state.questions = normalizeQuestions(q);
+      saveLocalQuestions();
+      changed = true;
+    } else if (q.pokemon_pool && typeof q.pokemon_pool === "object") {
+      state.questions.pokemon_pool = q.pokemon_pool;
+      saveLocalQuestions();
+      changed = true;
+    }
+  }
+  if (json.progress && typeof json.progress === "object") {
+    const remote = normalizeProgress(json.progress);
+    const local = state.progress;
+    if (getPending()) {
+      pushProgress();
+    } else {
+      const remoteTime = Date.parse(remote.updated_at || "") || 0;
+      const localTime = Date.parse(local.updated_at || "") || 0;
+      let adopt = false;
+      if (!progressHasContent(local)) adopt = progressHasContent(remote);
+      else if (progressHasContent(remote) && remoteTime >= localTime) adopt = true;
+      if (adopt) { adoptRemoteProgress(remote); changed = true; }
+    }
+  }
+  if (changed) {
+    state.data = buildLoadData();
+    if (state.screen !== "quiz") render();
+  }
+}
+function commitProgress() {
+  state.progress.updated_at = kstIsoNow();
+  state.progress.source = "pwa";
+  state.data = buildLoadData();
+  saveLocalProgress();
+  render();
+  pushProgress();
+}
+
+/* ---------- 문제 선택 / 채점 ---------- */
+function getQuestionsFor(dateStr, cid, subject) {
+  const dates = state.questions && state.questions.dates;
+  if (dates && dates[dateStr] && dates[dateStr][cid] && Array.isArray(dates[dateStr][cid][subject]) && dates[dateStr][cid][subject].length) {
+    return dates[dateStr][cid][subject];
+  }
+  const dk = dayKeyFor(dateStr);
+  return (DAILY_SETS[cid] && DAILY_SETS[cid][dk] && DAILY_SETS[cid][dk][subject]) || [];
+}
+function toAnswerArray(a) {
+  if (Array.isArray(a)) return a;
+  if (a == null) return [];
+  return [a];
+}
+function safeQuestion(q) {
+  const type = q.type || "choice";
+  const answer = toAnswerArray(q.answer);
+  return {
+    id: q.id,
+    type,
+    prompt: q.prompt || "",
+    options: Array.isArray(q.options) ? q.options : [],
+    placeholder: q.placeholder || "정답을 입력하세요",
+    answer,
+    explanation: q.explanation || "",
+    multi: answer.length > 1 && type === "choice"
+  };
+}
+function normalizeText(val) {
+  if (val == null) return "";
+  return String(val).trim().toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+}
+function gradeQuestion(q, userAns) {
+  const qtype = q.type || "choice";
+  const expected = toAnswerArray(q.answer);
+  if (qtype === "choice") {
+    let ua = userAns;
+    if (!Array.isArray(ua)) ua = ua ? [ua] : [];
+    const nu = ua.map(normalizeText).filter(Boolean).sort();
+    const ne = expected.map(normalizeText).filter(Boolean).sort();
+    if (!nu.length || nu.length !== ne.length) return false;
+    return nu.every((v, i) => v === ne[i]);
+  }
+  const u = normalizeText(userAns);
+  if (!u) return false;
+  return expected.some(exp => u === normalizeText(exp));
+}
+function bonusAltKeyFor(dateStr) { return dayKeyFor(dateStr) === "day1" ? "day2" : "day1"; }
+function sliceBonusQuestions(cid, bonusCnt) {
+  const altKey = bonusAltKeyFor(todayStr());
+  const offset = bonusCnt * 3;
+  const out = [];
+  for (const sub of SUBJECTS) {
+    const pool = (((DAILY_SETS[cid] || {})[altKey] || {})[sub]) || [];
+    let slice = pool.slice(offset, offset + 3);
+    if (slice.length < 3) slice = pool.slice(0, 3);
+    for (const q of slice) {
+      const sq = safeQuestion(q);
+      sq.subject = sub;
+      out.push(sq);
+    }
+  }
+  return out;
+}
+function buildBonusQuizQuestions(cid, bonusCnt) {
+  return sliceBonusQuestions(cid, bonusCnt).map(q => Object.assign({}, q, {
+    prompt: `[${SUBJECT_LABEL_KR[q.subject] || q.subject}] ` + q.prompt
+  }));
+}
+
+/* ---------- 오답노트 / 상자 / 교환 ---------- */
+function addWrongNote(c, subject, q, userAns, dStr, nowIso) {
+  if (c.wrong_notes.some(n => !n.mastered && n.question_id === q.id)) return;
+  let maxNum = 0;
+  for (const n of c.wrong_notes) { const v = Number(n.id); if (Number.isFinite(v) && v > maxNum) maxNum = v; }
+  c.wrong_notes.push({
+    id: maxNum + 1,
+    subject,
+    question_id: q.id,
+    question: q,
+    user_answer: userAns === undefined ? null : userAns,
+    date_str: dStr,
+    mastered: 0,
+    created_at: nowIso
+  });
+}
+function legendAlreadyGrantedThisMonth(rew, monthPrefix) {
+  for (const p of rew.collection) {
+    if (p && p.tier === "legend" && String(p.obtained_at || "").startsWith(monthPrefix)) return true;
+  }
+  return false;
+}
+function submitSubjectQuiz(qz) {
+  const cid = state.childId;
+  const c = state.progress.children[cid];
+  const tStr = todayStr();
+  const nowIso = kstIsoNow();
+  const qs = qz.questions;
+  const results = [];
+  let correctCount = 0;
+  for (const q of qs) {
+    const uAns = qz.answers[q.id];
+    const isOk = gradeQuestion(q, uAns);
+    if (isOk) correctCount++;
+    else addWrongNote(c, qz.subject, q, uAns, tStr, nowIso);
+    results.push({
+      id: q.id, prompt: q.prompt, type: q.type, user_answer: uAns === undefined ? null : uAns,
+      correct_answer: q.answer, is_correct: isOk, explanation: q.explanation || ""
+    });
+  }
+  const total = qs.length;
+  const score = total ? pyRound((correctCount / total) * 100) : 0;
+
+  const prev = c.attempts.find(a => a.date_str === tStr && a.subject === qz.subject);
+  let xpEarned;
+  if (prev) {
+    prev.score = score;
+    prev.total = total;
+    prev.created_at = nowIso;
+    xpEarned = 0;
+  } else {
+    xpEarned = score === 100 ? 35 : (score >= 80 ? 28 : 20);
+    c.attempts.push({ date_str: tStr, subject: qz.subject, score, total, xp_earned: xpEarned, created_at: nowIso });
+    ensureWeekReset(c.rewards);
+    c.rewards.total_xp += xpEarned;
+    c.rewards.weekly_xp += xpEarned;
+  }
+
+  const rew = c.rewards;
+  const doneSubs = new Set();
+  for (const a of c.attempts) if (a.date_str === tStr && SUBJECTS.includes(a.subject)) doneSubs.add(a.subject);
+  let dailyGranted = false;
+  if (doneSubs.size === 3 && rew.last_daily_date !== tStr) {
+    rew.daily_boxes += 1;
+    rew.last_daily_date = tStr;
+    dailyGranted = true;
+  }
+
+  const monthPrefix = tStr.slice(0, 7);
+  const monthDates = new Set();
+  for (const a of c.attempts) if (String(a.date_str).startsWith(monthPrefix)) monthDates.add(a.date_str);
+  const mDays = monthDates.size;
+  const dayNum = Number(tStr.slice(8, 10));
+  let legendGranted = false;
+  if (rew.last_legend_month !== monthPrefix && ((dayNum >= 28 && mDays >= 15) || mDays >= 20)) {
+    if (!legendAlreadyGrantedThisMonth(rew, monthPrefix)) {
+      rew.legend_boxes += 1;
+      legendGranted = true;
+    }
+    rew.last_legend_month = monthPrefix;
+  }
+
+  return {
+    score, correct_count: correctCount, total, xp_earned: xpEarned,
+    daily_granted: dailyGranted, legend_granted: legendGranted, results
+  };
+}
+function submitSundayReview(qz) {
+  const cid = state.childId;
+  const c = state.progress.children[cid];
+  const tStr = todayStr();
+  const nowIso = kstIsoNow();
+  const noteIds = qz.questions.map(q => String(q.note_id));
+  const rows = c.wrong_notes.filter(n => noteIds.includes(String(n.id)));
+  if (!rows.length) return { error: "복습할 오답 문제가 없어요!" };
+
+  const results = [];
+  let mastered = 0;
+  for (const n of rows) {
+    const q = n.question || {};
+    let uAns = qz.answers[String(n.id)];
+    if (uAns === undefined) uAns = qz.answers[q.id];
+    const isOk = gradeQuestion(q, uAns);
+    if (isOk) { mastered += 1; n.mastered = 1; }
+    results.push({
+      note_id: n.id, subject: n.subject, prompt: q.prompt, user_answer: uAns === undefined ? null : uAns,
+      correct_answer: q.answer, is_correct: isOk, explanation: q.explanation || ""
+    });
+  }
+  const total = rows.length;
+  const score = total ? pyRound((mastered / total) * 100) : 100;
+  const xpEarned = mastered * 5 + 15;
+  ensureWeekReset(c.rewards);
+  c.rewards.total_xp += xpEarned;
+  c.rewards.weekly_xp += xpEarned;
+  c.attempts.push({ date_str: tStr, subject: "sunday_review", score, total, xp_earned: xpEarned, created_at: nowIso });
+  let sundayGranted = false;
+  if (c.rewards.last_sunday_date !== tStr) {
+    c.rewards.sunday_boxes += 1;
+    c.rewards.last_sunday_date = tStr;
+    sundayGranted = true;
+  }
+  return { score, mastered_count: mastered, total, xp_earned: xpEarned, sunday_granted: sundayGranted, results };
+}
+function submitBonusQuiz(qz) {
+  const cid = state.childId;
+  const c = state.progress.children[cid];
+  const tStr = todayStr();
+  const nowIso = kstIsoNow();
+  let bonusCnt = 0;
+  for (const a of c.attempts) if (a.date_str === tStr && (a.subject === "bonus_1" || a.subject === "bonus_2")) bonusCnt += 1;
+  if (bonusCnt >= 2) return { error: "오늘의 추가 챌린지(2회)를 이미 모두 완료했어요!" };
+
+  const qs = sliceBonusQuestions(cid, bonusCnt);
+  const results = [];
+  let correctCount = 0;
+  for (const q of qs) {
+    const uAns = qz.answers[q.id];
+    const isOk = gradeQuestion(q, uAns);
+    if (isOk) correctCount++;
+    else addWrongNote(c, q.subject, q, uAns, tStr, nowIso);
+    results.push({
+      id: q.id, prompt: q.prompt, type: q.type, user_answer: uAns === undefined ? null : uAns,
+      correct_answer: q.answer, is_correct: isOk, explanation: q.explanation || ""
+    });
+  }
+  const total = qs.length;
+  const score = total ? pyRound((correctCount / total) * 100) : 0;
+  const xpEarned = 25;
+  const subTag = `bonus_${bonusCnt + 1}`;
+  c.attempts.push({ date_str: tStr, subject: subTag, score, total, xp_earned: xpEarned, created_at: nowIso });
+  ensureWeekReset(c.rewards);
+  c.rewards.total_xp += xpEarned;
+  c.rewards.weekly_xp += xpEarned;
+  c.rewards.daily_boxes += 1;
+  return { score, correct_count: correctCount, total, xp_earned: xpEarned, bonus_granted: true, results };
+}
+function openBoxLocal(tier) {
+  const cid = state.childId;
+  const c = state.progress.children[cid];
+  const rew = c.rewards;
+  ensureWeekReset(rew);
+  const colName = `${tier}_boxes`;
+  if (!(Number(rew[colName]) > 0)) return { error: "아직 열 수 있는 상자가 없어요!" };
+
+  const poolAll = (state.data.pokemon_pool && state.data.pokemon_pool[cid]) || POKEMON_POOL[cid] || [];
+  let pool = poolAll.filter(p => (p.tier || "") === tier);
+  if (!pool.length) pool = poolAll;
+  const owned = new Set((rew.collection || []).map(p => p.id));
+  const unowned = pool.filter(p => !owned.has(p.id));
+  const src = unowned.length ? unowned : pool;
+  const pick = src[Math.floor(Math.random() * src.length)];
+  const now = kstNow();
+  const entry = Object.assign({}, pick, { obtained_at: `${kstDateStr(now)} ${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())}` });
+  const isNew = !owned.has(pick.id);
+  if (isNew) rew.collection.push(entry);
+  rew[colName] = Number(rew[colName]) - 1;
+  rew.total_boxes_opened = (Number(rew.total_boxes_opened) || 0) + 1;
+  return { pokemon: entry, is_new: isNew, tier };
+}
+
+function showToast(msg) {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    el.className = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function trainerAvatar(cid, small = false) {
+  const src = cid === "ddungmon" ? "garchomp.png" : "mew.png";
+  const alt = cid === "ddungmon" ? "뚱몬 한카리아스" : "짜리몽땅 뮤";
+  return `<img src="${src}" alt="${alt}" class="trainer-avatar ${small ? "sm" : ""}">`;
+}
+
+function svgPokemonOrb(color, size = 56) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <circle cx="32" cy="32" r="28" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M4 32A28 28 0 0 1 60 32H4Z" fill="${color}" stroke="#1E293B" stroke-width="3.5"/>
+    <line x1="4" y1="32" x2="60" y2="32" stroke="#1E293B" stroke-width="4"/>
+    <circle cx="32" cy="32" r="9" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+    <circle cx="32" cy="32" r="4" fill="${color}"/>
+  </svg>`;
+}
+
+function currentChild() {
+  return state.data.children?.[state.childId];
+}
+
+function selectChild(cid) {
+  state.childId = cid;
+  state.tab = "today";
+  state.screen = "home";
+  document.body.setAttribute("data-theme", cid);
+  render();
+}
+
+function goHomeSelect() {
+  state.childId = null;
+  state.screen = "select";
+  document.body.removeAttribute("data-theme");
+  render();
+}
+
+function startSubject(subject) {
+  const qs = getQuestionsFor(todayStr(), state.childId, subject).map(safeQuestion);
+  if (!qs.length) { showToast("오늘의 문제를 불러오지 못했어요"); return; }
+  state.quiz = {
+    subject,
+    isSunday: false,
+    isBonus: false,
+    questions: qs,
+    idx: 0,
+    answers: {},
+  };
+  state.screen = "quiz";
+  render();
+}
+function startBonusQuiz() {
+  const c = currentChild();
+  if (!c) return;
+  const bonusCnt = c.bonus_done_today || 0;
+  if (bonusCnt >= 2) { showToast("오늘의 추가 포켓몬 챌린지(2회)를 모두 완료했어요!"); return; }
+  state.quiz = {
+    subject: `bonus_${bonusCnt + 1}`,
+    isSunday: false,
+    isBonus: true,
+    questions: buildBonusQuizQuestions(state.childId, bonusCnt),
+    idx: 0,
+    answers: {},
+  };
+  state.screen = "quiz";
+  render();
+}
+function openTradeModal() {
+  state.tradeModal = { myPick: null, otherPick: null };
+  render();
+}
+
+function closeTradeModal() {
+  state.tradeModal = null;
+  render();
+}
+
+function confirmTrade() {
+  const tm = state.tradeModal;
+  if (!tm || !tm.myPick || !tm.otherPick) return;
+  const fromChild = state.childId;
+  const toChild = fromChild === "ddungmon" ? "jjarimong" : "ddungmon";
+  if (fromChild === toChild) { showToast("서로 다른 트레이너끼리만 교환할 수 있어요!"); return; }
+  const c1 = state.progress.children[fromChild];
+  const c2 = state.progress.children[toChild];
+  const col1 = c1.rewards.collection || [];
+  const col2 = c2.rewards.collection || [];
+  const p1 = col1.find(p => p.id === tm.myPick);
+  const p2 = col2.find(p => p.id === tm.otherPick);
+  if (!p1 || !p2) { showToast("교환할 포켓몬을 찾을 수 없어요!"); return; }
+  c1.rewards.collection = col1.filter(p => p.id !== tm.myPick).concat([Object.assign({}, p2, { traded_from: toChild })]);
+  c2.rewards.collection = col2.filter(p => p.id !== tm.otherPick).concat([Object.assign({}, p1, { traded_from: fromChild })]);
+  state.tradeModal = null;
+  showToast("포켓몬 교환 완료! 도감을 확인해 보세요 ⚡");
+  commitProgress();
+}
+function startSundayReview() {
+  const c = currentChild();
+  if (!c) return;
+  const rows = (c.wrong_notes || []).slice().sort((a, b) => cmpNoteIdAsc(a.note_id, b.note_id)).slice(0, 15);
+  if (!rows.length) return;
+  const qs = rows.map(n => {
+    const q = n.question || {};
+    const type = q.type || "choice";
+    const answer = toAnswerArray(q.answer);
+    return {
+      note_id: n.note_id,
+      subject: n.subject,
+      date_str: n.date_str,
+      id: q.id,
+      type,
+      prompt: q.prompt || "",
+      options: Array.isArray(q.options) ? q.options : [],
+      placeholder: q.placeholder || "정답을 입력하세요",
+      answer,
+      explanation: q.explanation || "",
+      multi: answer.length > 1 && type === "choice",
+    };
+  });
+  state.quiz = {
+    subject: "sunday_review",
+    isSunday: true,
+    questions: qs,
+    idx: 0,
+    answers: {},
+  };
+  state.screen = "quiz";
+  render();
+}
+function getAnswerKey(q) {
+  return state.quiz.isSunday ? String(q.note_id) : q.id;
+}
+
+function isCurrentAnswered() {
+  const q = state.quiz.questions[state.quiz.idx];
+  const ans = state.quiz.answers[getAnswerKey(q)];
+  if (q.type === "choice") {
+    return Array.isArray(ans) && ans.length > 0;
+  }
+  return typeof ans === "string" && ans.trim().length > 0;
+}
+
+function toggleOption(optVal) {
+  const q = state.quiz.questions[state.quiz.idx];
+  const key = getAnswerKey(q);
+  let cur = state.quiz.answers[key] || [];
+  if (!Array.isArray(cur)) cur = [];
+  if (q.multi) {
+    if (cur.includes(optVal)) cur = cur.filter(x => x !== optVal);
+    else cur = [...cur, optVal];
+  } else {
+    cur = cur.includes(optVal) ? [] : [optVal];
+  }
+  state.quiz.answers[key] = cur;
+  render();
+}
+
+function onWriteInput(val) {
+  const q = state.quiz.questions[state.quiz.idx];
+  state.quiz.answers[getAnswerKey(q)] = val;
+  const nextBtn = document.getElementById("next-btn");
+  if (nextBtn) nextBtn.disabled = !isCurrentAnswered();
+}
+
+function nextQuestion() {
+  if (!isCurrentAnswered()) return;
+  const qz = state.quiz;
+  if (qz.idx < qz.questions.length - 1) {
+    qz.idx += 1;
+    render();
+    return;
+  }
+  const nextBtn = document.getElementById("next-btn");
+  if (nextBtn) { nextBtn.disabled = true; nextBtn.textContent = "채점 중..."; }
+  let res;
+  if (qz.isSunday) res = submitSundayReview(qz);
+  else if (qz.isBonus) res = submitBonusQuiz(qz);
+  else res = submitSubjectQuiz(qz);
+  if (!res) { render(); return; }
+  if (res.error) { showToast(res.error); render(); return; }
+  state.result = res;
+  state.screen = "result";
+  commitProgress();
+}
+function openRandomBox(tier = "daily") {
+  state.boxModal = { opening: true, tier, pokemon: null, is_new: false };
+  render();
+  setTimeout(() => {
+    const res = openBoxLocal(tier);
+    if (res.error) {
+      state.boxModal = null;
+      showToast(res.error);
+      render();
+      return;
+    }
+    state.boxModal = { opening: false, tier, pokemon: res.pokemon, is_new: res.is_new };
+    commitProgress();
+  }, 900);
+}
+function closeBoxModal() {
+  state.boxModal = null;
+  render();
+}
+
+function renderSelect() {
+  const d = state.data;
+  const dm = d.children?.ddungmon || {};
+  const jm = d.children?.jjarimong || {};
+  const subLabels = ["korean", "math", "english"];
+
+  const renderCard = (cid, title, sub, badgeSvg, info) => {
+    const done = info.today_done || {};
+    const doneCnt = subLabels.filter(s => !!done[s]).length;
+    const pct = Math.round((doneCnt / 3) * 100);
+    const poolLen = (d.pokemon_pool?.[cid] || []).length || 14;
+    const pills = subLabels.map(s => {
+      const ok = !!done[s];
+      return `<span class="pill ${ok ? "done" : ""}">${SUBJECT_META[s].name} ${ok ? "완료" : "대기"}</span>`;
+    }).join("");
+    return `
+      <button class="trainer-card ${cid}" onclick="selectChild('${cid}')">
+        <div class="trainer-banner ${cid}">
+          <div>
+            <div class="trainer-name title-font">${title}</div>
+            <div class="trainer-sub">${sub}</div>
+          </div>
+          ${badgeSvg}
+        </div>
+        <div class="subject-pills">${pills}</div>
+        <div>
+          <div class="stat-row">
+            <span>오늘의 포켓몬 상자</span>
+            <strong>${doneCnt}/3 완료 ${info.boxes_available > 0 ? `· 🎁 ${info.boxes_available}개 대기` : ""}</strong>
+          </div>
+          <div class="progress-track" style="margin-top:6px;">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span>포켓몬 도감</span>
+          <strong>${(info.collection || []).length} / ${poolLen}마리</strong>
+        </div>
+      </button>
+    `;
+  };
+
+  return `
+    <div class="top-header">
+      <div>
+        <h1 class="title-font">포켓몬 학습 대시보드</h1>
+        <div style="font-size:13px; color:var(--quiet); margin-top:2px;">오늘 공부할 트레이너를 선택하세요!</div>
+      </div>
+      <div class="date-pill">${esc(d.today || "")} (${esc(d.weekday_kr || "")})</div>
+    </div>
+    <div class="trainer-grid">
+      ${renderCard("ddungmon", "뚱몬", "10세 · 초3 · 강력한 포켓몬 테마", trainerAvatar("ddungmon"), dm)}
+      ${renderCard("jjarimong", "짜리몽땅", "7세 · 예비초1 · 귀여운 포켓몬 테마", trainerAvatar("jjarimong"), jm)}
+    </div>
+  `;
+}
+
+function renderHome() {
+  const c = currentChild();
+  const isDm = state.childId === "ddungmon";
+  const name = isDm ? "뚱몬" : "짜리몽땅";
+  const subTitle = isDm ? "강력한 포켓몬 트레이너 (초3)" : "귀여운 포켓몬 트레이너 (예비초1 · 파닉스 5권)";
+  const badge = trainerAvatar(state.childId, true);
+
+  const doneTodayCnt = ["korean", "math", "english"].filter(s => !!c.today_done?.[s]).length;
+  const monthPct = Math.min(100, Math.round(((c.monthly_days || 0) / 15) * 100));
+
+  let bodyHtml = "";
+  if (state.tab === "today") {
+    const weekHtml = (c.week_days || []).map(day => {
+      const dots = [0, 1, 2].map(i => `<span class="dot ${i < day.done_count ? "on" : ""}"></span>`).join("");
+      return `
+        <div class="day-cell ${day.is_today ? "today" : ""} ${day.is_sunday ? "sunday" : ""}">
+          <span class="day-label">${day.label}</span>
+          <div class="day-dots">${dots}</div>
+        </div>
+      `;
+    }).join("");
+
+    const sundayCard = c.is_sunday ? `
+      <div class="card" style="border:2px solid var(--key);">
+        <h3 class="card-title title-font">⚡ 일요일 오답 특훈의 날!</h3>
+        <p style="margin:0 0 12px; font-size:14px; color:var(--quiet);">
+          일요일은 이번 주에 틀렸던 오답 문제만 다시 풀며 실력을 다지는 날이에요! (남은 오답 ${c.wrong_count}문제)
+        </p>
+        <button class="btn-primary" style="width:100%;" onclick="startSundayReview()" ${c.wrong_count === 0 ? "disabled" : ""}>
+          ${c.wrong_count > 0 ? `오답 ${c.wrong_count}문제 복습 시작하기` : "남은 오답이 하나도 없어요! 완벽해요 🎉"}
+        </button>
+      </div>
+    ` : "";
+
+    const subjectsHtml = ["korean", "math", "english"].map(sub => {
+      const meta = SUBJECT_META[sub];
+      const done = c.today_done?.[sub];
+      return `
+        <button class="subject-card" onclick="startSubject('${sub}')">
+          <div class="subject-head">
+            <h3 class="subject-name title-font">${meta.emoji} ${meta.name}</h3>
+            <span class="subject-badge ${done ? "done" : ""}">${done ? `${done.score}점 완료` : "10문항"}</span>
+          </div>
+          <div style="font-size:13px; color:var(--quiet);">${meta.desc}</div>
+          <div style="font-size:12px; color:var(--key); font-weight:700; margin-top:4px;">
+            ${done ? "다시 풀기 ▶" : "문제 풀러 가기 ▶"}
+          </div>
+        </button>
+      `;
+    }).join("");
+
+    const bonusDone = c.bonus_done_today || 0;
+    const all3Done = doneTodayCnt === 3;
+    const bonusCard = `
+      <div class="card" style="margin-top:16px; border:2px dashed ${all3Done && bonusDone < 2 ? "var(--key)" : "var(--fill)"};">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;">
+          <h3 class="card-title title-font" style="margin:0;">🔥 추가 포켓몬 보너스 챌린지</h3>
+          <span class="subject-badge ${bonusDone >= 2 ? "done" : ""}">오늘 ${bonusDone} / 2회</span>
+        </div>
+        <p style="margin:0 0 12px; font-size:13px; color:var(--quiet);">
+          오늘 국어·수학·영어를 다 풀고 나서 과목별 3문제씩(총 9문제) 더 풀면 새로운 포켓몬 상자를 하나 더 받아요! (하루 최대 2회)
+        </p>
+        <button class="btn-primary" style="width:100%;" onclick="startBonusQuiz()" ${all3Done && bonusDone < 2 ? "" : "disabled"}>
+          ${!all3Done ? `오늘 3과목을 먼저 다 풀면 열려요 (${doneTodayCnt}/3)` : (bonusDone >= 2 ? "오늘 추가 포켓몬 2회를 모두 받았어요! 🎉" : `보너스 9문제 풀고 포켓몬 받기 (${bonusDone + 1}/2회)`)}
+        </button>
+      </div>
+    `;
+
+    bodyHtml = `
+      ${sundayCard}
+      <div class="card">
+        <h3 class="card-title title-font">📅 이번 주 학습 진도</h3>
+        <div class="week-strip">${weekHtml}</div>
+      </div>
+      <div class="subject-grid">${subjectsHtml}</div>
+      ${bonusCard}
+    `;
+  } else if (state.tab === "wrong") {
+    const notes = c.wrong_notes || [];
+    bodyHtml = `
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 class="card-title title-font" style="margin:0;">📝 오답노트 (${notes.length}문제)</h3>
+          ${notes.length > 0 ? `<button class="btn-primary" style="min-height:40px; font-size:13px; padding:0 14px;" onclick="startSundayReview()">오답만 다시 풀기</button>` : ""}
+        </div>
+        ${notes.length === 0 ? `<p style="color:var(--quiet); font-size:14px; margin:8px 0;">아직 틀린 문제가 없어요! 대단해요 🌟</p>` : notes.map(n => `
+          <div class="wrong-item">
+            <div style="font-size:12px; color:var(--key); font-weight:700; margin-bottom:4px;">${SUBJECT_META[n.subject]?.name || n.subject} · ${esc(n.date_str)}</div>
+            <div style="font-size:15px; font-weight:700; white-space:pre-line;">${esc(n.question.prompt)}</div>
+            <div class="ans-row">
+              <span class="tag-err">내 답: ${esc(Array.isArray(n.user_answer) ? n.user_answer.join(", ") : n.user_answer)}</span>
+              <span class="tag-ok">정답: ${esc((n.question.answer || []).join(", "))}</span>
+            </div>
+            <p class="exp-text">${esc(n.question.explanation)}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else if (state.tab === "pokedex") {
+    const pool = state.data.pokemon_pool?.[state.childId] || [];
+    const ownedList = c.collection || [];
+    const ownedMap = {};
+    ownedList.forEach(p => { ownedMap[p.id] = p; });
+    const tradedExtras = ownedList.filter(p => !pool.some(x => x.id === p.id));
+    const otherId = state.childId === "ddungmon" ? "jjarimong" : "ddungmon";
+    const otherName = otherId === "ddungmon" ? "뚱몬" : "짜리몽땅";
+    const otherOwned = state.data.children?.[otherId]?.collection || [];
+    const canTrade = ownedList.length > 0 && otherOwned.length > 0;
+
+    bodyHtml = `
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 class="card-title title-font" style="margin:0;">📘 ${name} 포켓몬 도감 (${ownedList.length}마리 보유)</h3>
+          <button class="btn-primary" style="min-height:38px; font-size:13px; padding:0 12px;" onclick="openTradeModal()" ${canTrade ? "" : "disabled"}>
+            🔄 ${otherName}과 교환
+          </button>
+        </div>
+        ${tradedExtras.length > 0 ? `
+          <div style="margin-bottom:14px;">
+            <div style="font-size:13px; font-weight:700; color:var(--key); margin-bottom:8px;">🤝 교환으로 데려온 포켓몬</div>
+            <div class="poke-grid">
+              ${tradedExtras.map(p => `
+                <div class="poke-card">
+                  ${svgPokemonOrb(p.color, 52)}
+                  <span class="poke-rarity">교환 · ${p.rarity}</span>
+                  <strong style="font-size:16px;">${esc(p.name)}</strong>
+                  <span style="font-size:12px; color:var(--key); font-weight:800;">CP ${(p.cp || p.power || 0).toLocaleString()}</span>
+                  <span style="font-size:11px; color:var(--quiet);">${esc(p.type)}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+        <div class="poke-grid">
+          ${pool.map(p => {
+            const has = !!ownedMap[p.id];
+            const tierLabel = p.tier === "legend" ? "👑 월말 전설" : (p.tier === "sunday" ? "⚡ 일요일 스페셜" : "🎁 데일리");
+            return `
+              <div class="poke-card ${has ? "" : "locked"}">
+                ${svgPokemonOrb(p.color, 52)}
+                <span class="poke-rarity">${tierLabel} · ${p.rarity}</span>
+                <strong style="font-size:16px;">${has ? esc(p.name) : "???"}</strong>
+                <span style="font-size:12px; color:${has ? "var(--key)" : "var(--quiet)"}; font-weight:800;">${has ? `CP ${(p.cp || p.power || 0).toLocaleString()}` : "상자를 열어 만나요!"}</span>
+                ${has ? `<span style="font-size:11px; color:var(--quiet);">${esc(p.type)}</span><span style="font-size:11px; color:var(--quiet); line-height:1.35;">${esc(p.desc)}</span>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="child-nav">
+      <button class="btn-ghost" onclick="goHomeSelect()">← 트레이너 선택</button>
+      <div class="date-pill">${esc(c.date)}</div>
+    </div>
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <div class="title-font" style="font-size:26px;">${name}</div>
+          <div style="font-size:13px; opacity:0.9;">${subTitle}</div>
+        </div>
+        ${badge}
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:12px;">
+        <span style="font-size:13px; opacity:0.9;">이번 달 출석 ${c.monthly_days || 0}일 / 15일 (월말 전설 포켓몬)</span>
+        <span class="hero-xp" style="font-size:24px;">${c.weekly_xp} ⭐</span>
+      </div>
+      <div class="hero-track"><div style="width:${monthPct}%"></div></div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+        <button class="box-btn ${c.daily_boxes > 0 ? "ready" : ""}" style="font-size:12px; padding:6px 4px; flex-direction:column; gap:2px;" onclick="openRandomBox('daily')" ${c.daily_boxes > 0 ? "" : "disabled"}>
+          <span>🎁 데일리 (${c.daily_boxes || 0})</span>
+          <span style="font-size:10px; opacity:0.75;">${c.daily_boxes > 0 ? "열기!" : `오늘 ${doneTodayCnt}/3`}</span>
+        </button>
+        <button class="box-btn ${c.sunday_boxes > 0 ? "ready" : ""}" style="font-size:12px; padding:6px 4px; flex-direction:column; gap:2px;" onclick="openRandomBox('sunday')" ${c.sunday_boxes > 0 ? "" : "disabled"}>
+          <span>⚡ 일요일 (${c.sunday_boxes || 0})</span>
+          <span style="font-size:10px; opacity:0.75;">${c.sunday_boxes > 0 ? "열기!" : "SR~SSR"}</span>
+        </button>
+        <button class="box-btn ${c.legend_boxes > 0 ? "ready" : ""}" style="font-size:12px; padding:6px 4px; flex-direction:column; gap:2px;" onclick="openRandomBox('legend')" ${c.legend_boxes > 0 ? "" : "disabled"}>
+          <span>👑 월말 전설 (${c.legend_boxes || 0})</span>
+          <span style="font-size:10px; opacity:0.75;">${c.legend_boxes > 0 ? "열기!" : "UR 전설"}</span>
+        </button>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn ${state.tab === "today" ? "active" : ""}" onclick="state.tab='today';render()">오늘의 학습</button>
+      <button class="tab-btn ${state.tab === "wrong" ? "active" : ""}" onclick="state.tab='wrong';render()">오답노트 (${c.wrong_count})</button>
+      <button class="tab-btn ${state.tab === "pokedex" ? "active" : ""}" onclick="state.tab='pokedex';render()">도감 (${(c.collection || []).length})</button>
+    </div>
+    ${bodyHtml}
+  `;
+}
+
+function renderQuiz() {
+  const qz = state.quiz;
+  const q = qz.questions[qz.idx];
+  const key = getAnswerKey(q);
+  const ans = qz.answers[key];
+  const pct = Math.round(((qz.idx + 1) / qz.questions.length) * 100);
+  const title = qz.isSunday ? "일요일 오답 특훈" : (qz.isBonus ? "🔥 보너스 포켓몬 챌린지" : `${SUBJECT_META[qz.subject]?.name} 과제`);
+
+  let inputHtml = "";
+  if (q.type === "choice") {
+    const selected = Array.isArray(ans) ? ans : [];
+    inputHtml = `
+      <div class="q-hint">${q.multi ? "※ 알맞은 답을 모두 체크하세요!" : "※ 알맞은 답을 하나 체크하세요!"}</div>
+      <div class="options-list">
+        ${(q.options || []).map((opt, i) => {
+          const isSel = selected.includes(opt);
+          return `
+            <label class="opt-label ${isSel ? "selected" : ""}">
+              <input type="checkbox" class="opt-check" ${isSel ? "checked" : ""} onchange="toggleOption('${esc(opt).replace(/'/g, "\\'")}')">
+              <span>${esc(opt)}</span>
+            </label>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else {
+    inputHtml = `
+      <div class="q-hint">※ 정답을 직접 입력한 뒤 다음을 누르세요!</div>
+      <input type="text" class="write-input" value="${esc(ans || "")}" placeholder="${esc(q.placeholder || "정답 입력")}" oninput="onWriteInput(this.value)" onkeydown="if(event.key==='Enter' && isCurrentAnswered()) nextQuestion()">
+    `;
+  }
+
+  const isLast = qz.idx === qz.questions.length - 1;
+  return `
+    <div class="child-nav">
+      <button class="btn-ghost" onclick="state.screen='home';render()">✕ 그만두기</button>
+      <div class="date-pill">${title}</div>
+    </div>
+    <div class="card">
+      <div class="quiz-progress-head">
+        <span>문제 ${qz.idx + 1} / ${qz.questions.length}</span>
+        <span>${pct}%</span>
+      </div>
+      <div class="progress-track" style="margin-bottom:20px;">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+      <p class="q-prompt">${esc(q.prompt)}</p>
+      ${inputHtml}
+      <div class="quiz-footer">
+        <button class="btn-ghost" onclick="if(state.quiz.idx>0){state.quiz.idx--;render();}" ${qz.idx === 0 ? "disabled" : ""}>◀ 이전</button>
+        <button id="next-btn" class="btn-primary" onclick="nextQuestion()" ${isCurrentAnswered() ? "" : "disabled"}>
+          ${isLast ? "다 풀었어요! 채점하기 ⚡" : "다음 ▶"}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderResult() {
+  const r = state.result;
+  const wrongs = (r.results || []).filter(x => !x.is_correct);
+  const c = currentChild();
+
+  return `
+    <div class="card score-hero">
+      <div style="font-size:15px; color:var(--quiet); font-weight:700;">채점 완료!</div>
+      <div class="score-big title-font" style="margin:6px 0;">${r.score}점</div>
+      <div style="font-size:16px; font-weight:700;">
+        ${r.total}문제 중 ${r.correct_count ?? r.mastered_count}문제 정답!
+      </div>
+      ${r.xp_earned > 0 ? `<div style="margin-top:10px; display:inline-block; padding:6px 14px; border-radius:999px; background:var(--key-soft); color:var(--key); font-weight:800;">+${r.xp_earned} ⭐ 리워드 획득!</div>` : ""}
+    </div>
+
+    <div class="card">
+      <h3 class="card-title title-font">📝 오답노트 (${wrongs.length}문제)</h3>
+      ${wrongs.length === 0 ? `
+        <p style="font-size:15px; color:var(--ok); font-weight:700; margin:6px 0;">
+          우와! 틀린 문제가 하나도 없어요! 완벽한 트레이너예요 🎉
+        </p>
+      ` : wrongs.map(w => `
+        <div class="wrong-item">
+          <div style="font-size:15px; font-weight:700; white-space:pre-line;">${esc(w.prompt)}</div>
+          <div class="ans-row">
+            <span class="tag-err">내가 쓴 답: ${esc(Array.isArray(w.user_answer) ? w.user_answer.join(", ") : w.user_answer)}</span>
+            <span class="tag-ok">정답: ${esc((w.correct_answer || []).join(", "))}</span>
+          </div>
+          <p class="exp-text">${esc(w.explanation)}</p>
+        </div>
+      `).join("")}
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      ${c.daily_boxes > 0 ? `<button class="btn-primary" onclick="state.screen='home';openRandomBox('daily')">🎁 데일리 포켓몬 상자 열기!</button>` : ""}
+      ${c.sunday_boxes > 0 ? `<button class="btn-primary" onclick="state.screen='home';openRandomBox('sunday')">⚡ 일요일 스페셜 상자 열기!</button>` : ""}
+      ${c.legend_boxes > 0 ? `<button class="btn-primary" onclick="state.screen='home';openRandomBox('legend')">👑 월말 전설의 포켓몬 상자 열기!</button>` : ""}
+      <button class="btn-ghost" style="width:100%; min-height:48px;" onclick="state.screen='home';render()">대시보드로 돌아가기</button>
+    </div>
+  `;
+}
+
+function renderModal() {
+  const m = state.boxModal;
+  if (!m) return "";
+  if (m.opening) {
+    return `
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="pokeball-shake" style="margin:12px auto;">${svgPokemonOrb("#EF4444", 90)}</div>
+          <h2 class="title-font" style="margin:12px 0 4px;">랜덤박스가 흔들리고 있어요!</h2>
+          <p style="color:var(--quiet); font-size:14px;">과연 어떤 포켓몬이 나올까요?</p>
+        </div>
+      </div>
+    `;
+  }
+  const p = m.pokemon;
+  return `
+    <div class="modal-backdrop" onclick="closeBoxModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <span class="poke-rarity">${m.is_new ? "NEW! 도감 등록" : "이미 만난 파트너"} · ${p.rarity}</span>
+        <div style="margin:14px auto;">${svgPokemonOrb(p.color, 88)}</div>
+        <h2 class="title-font" style="font-size:28px; margin:4px 0;">${esc(p.name)}!</h2>
+        <div style="font-size:15px; color:var(--key); font-weight:800; margin-bottom:4px;">CP ${(p.cp || p.power || 0).toLocaleString()} (개체값 100%)</div>
+        <div style="font-size:12px; color:var(--quiet); margin-bottom:8px;">${esc(p.type)}</div>
+        <p style="font-size:14px; color:var(--quiet); line-height:1.5; margin:0 0 18px;">${esc(p.desc)}</p>
+        <button class="btn-primary" style="width:100%;" onclick="closeBoxModal()">신난다! 확인</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTradeModal() {
+  const tm = state.tradeModal;
+  if (!tm) return "";
+  const myCol = currentChild()?.collection || [];
+  const otherId = state.childId === "ddungmon" ? "jjarimong" : "ddungmon";
+  const otherName = otherId === "ddungmon" ? "뚱몬" : "짜리몽땅";
+  const otherCol = state.data.children?.[otherId]?.collection || [];
+
+  return `
+    <div class="modal-backdrop" onclick="closeTradeModal()">
+      <div class="modal-card" style="max-width:440px; text-align:left; max-height:85vh; overflow-y:auto;" onclick="event.stopPropagation()">
+        <h3 class="title-font" style="margin:0 0 10px; font-size:20px;">🔄 ${otherName}과 포켓몬 교환</h3>
+        <div style="font-size:13px; font-weight:700; color:var(--quiet); margin-bottom:6px;">내가 보낼 포켓몬</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">
+          ${myCol.map(p => `<button class="pill ${tm.myPick === p.id ? "done" : ""}" style="border:2px solid ${tm.myPick === p.id ? "var(--key)" : "transparent"}; cursor:pointer;" onclick="state.tradeModal.myPick='${p.id}';render()">${esc(p.name)} (CP ${(p.cp||0).toLocaleString()})</button>`).join("")}
+        </div>
+        <div style="font-size:13px; font-weight:700; color:var(--quiet); margin-bottom:6px;">${otherName}에게서 받을 포켓몬</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px;">
+          ${otherCol.map(p => `<button class="pill ${tm.otherPick === p.id ? "done" : ""}" style="border:2px solid ${tm.otherPick === p.id ? "var(--key)" : "transparent"}; cursor:pointer;" onclick="state.tradeModal.otherPick='${p.id}';render()">${esc(p.name)} (CP ${(p.cp||0).toLocaleString()})</button>`).join("")}
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-ghost" style="flex:1;" onclick="closeTradeModal()">취소</button>
+          <button class="btn-primary" style="flex:1;" onclick="confirmTrade()" ${tm.myPick && tm.otherPick ? "" : "disabled"}>교환하기!</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  const root = document.getElementById("app");
+  let html = "";
+  if (state.screen === "select") html = renderSelect();
+  else if (state.screen === "home") html = renderHome();
+  else if (state.screen === "quiz") html = renderQuiz();
+  else if (state.screen === "result") html = renderResult();
+  root.innerHTML = html + renderModal() + renderTradeModal();
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+function bootstrap() {
+  loadLocal();
+  state.data = buildLoadData();
+  render();
+  registerServiceWorker();
+  if (getPending()) pushProgress();
+  pullFromServer();
+}
+
+bootstrap();
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.screen !== "quiz") {
+    pullFromServer();
+  }
+});
+window.addEventListener("online", () => {
+  if (getPending()) pushProgress();
+});
+</script>
+</body>
+</html>
