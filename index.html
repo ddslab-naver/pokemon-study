@@ -1397,6 +1397,45 @@ function trainerAvatar(cid, small = false) {
   return `<img src="${src}" alt="${alt}" class="trainer-avatar ${small ? "sm" : ""}">`;
 }
 
+
+const POKEMON_DEX = {
+  charmander: 4, riolu: 447, froakie: 656, gible: 443, gengar: 94, dragonite: 149,
+  charizard: 6, lucario: 448, greninja: 658, garchomp: 445, metagross: 376,
+  rayquaza: 384, mewtwo: 150, arceus: 493,
+  pichu: 172, eevee: 133, jigglypuff: 39, piplup: 393, rowlet: 722, pawmi: 921,
+  pikachu: 25, sylveon: 700, togetic: 176, alolan_vulpix: 10103, gardevoir: 282,
+  mew: 151, celebi: 251, jirachi: 385
+};
+
+function pokeArtUrl(id) {
+  const dex = POKEMON_DEX[id];
+  return dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png` : "";
+}
+
+function renderPokemonVisual(p, size = 64, locked = false) {
+  const url = pokeArtUrl(p.id);
+  if (!url) return svgPokemonOrb(p.color, size);
+  const filter = locked ? "filter:brightness(0) opacity(0.22);" : "";
+  return `<div style="position:relative; width:${size}px; height:${size}px; margin:0 auto; display:flex; align-items:center; justify-content:center;">
+    <img src="${url}" alt="${esc(p.name)}" style="width:${size}px; height:${size}px; object-fit:contain; ${filter}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+    <div style="display:none;">${svgPokemonOrb(p.color, size)}</div>
+  </div>`;
+}
+
+function goToPokedex(pokeId) {
+  state.boxModal = null;
+  state.screen = "home";
+  state.tab = "pokedex";
+  state.highlightPokemonId = pokeId || null;
+  render();
+  if (pokeId) {
+    setTimeout(() => {
+      const el = document.getElementById("poke-card-" + pokeId);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
+}
+
 function svgPokemonOrb(color, size = 56) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
     <circle cx="32" cy="32" r="28" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
@@ -1772,8 +1811,8 @@ function renderHome() {
             <div style="font-size:13px; font-weight:700; color:var(--key); margin-bottom:8px;">🤝 교환으로 데려온 포켓몬</div>
             <div class="poke-grid">
               ${tradedExtras.map(p => `
-                <div class="poke-card">
-                  ${svgPokemonOrb(p.color, 52)}
+                <div id="poke-card-${esc(p.id)}" class="poke-card" style="${state.highlightPokemonId === p.id ? "outline:3px solid var(--accent); box-shadow:0 0 0 4px rgba(245,158,11,0.22);" : ""}">
+                  ${renderPokemonVisual(p, 72, false)}
                   <span class="poke-rarity">교환 · ${p.rarity}</span>
                   <strong style="font-size:16px;">${esc(p.name)}</strong>
                   <span style="font-size:12px; color:var(--key); font-weight:800;">CP ${(p.cp || p.power || 0).toLocaleString()}</span>
@@ -1788,8 +1827,8 @@ function renderHome() {
             const has = !!ownedMap[p.id];
             const tierLabel = p.tier === "legend" ? "👑 월말 전설" : (p.tier === "sunday" ? "⚡ 일요일 스페셜" : "🎁 데일리");
             return `
-              <div class="poke-card ${has ? "" : "locked"}">
-                ${svgPokemonOrb(p.color, 52)}
+              <div id="poke-card-${esc(p.id)}" class="poke-card ${has ? "" : "locked"}" style="${has && state.highlightPokemonId === p.id ? "outline:3px solid var(--accent); box-shadow:0 0 0 4px rgba(245,158,11,0.22);" : ""}">
+                ${renderPokemonVisual(p, 72, !has)}
                 <span class="poke-rarity">${tierLabel} · ${p.rarity}</span>
                 <strong style="font-size:16px;">${has ? esc(p.name) : "???"}</strong>
                 <span style="font-size:12px; color:${has ? "var(--key)" : "var(--quiet)"}; font-weight:800;">${has ? `CP ${(p.cp || p.power || 0).toLocaleString()}` : "상자를 열어 만나요!"}</span>
@@ -1963,12 +2002,18 @@ function renderModal() {
     <div class="modal-backdrop" onclick="closeBoxModal()">
       <div class="modal-card" onclick="event.stopPropagation()">
         <span class="poke-rarity">${m.is_new ? "NEW! 도감 등록" : "이미 만난 파트너"} · ${p.rarity}</span>
-        <div style="margin:14px auto;">${svgPokemonOrb(p.color, 88)}</div>
-        <h2 class="title-font" style="font-size:28px; margin:4px 0;">${esc(p.name)}!</h2>
+        <button type="button" onclick="goToPokedex('${esc(p.id)}')" style="background:none; border:none; padding:6px; width:100%; cursor:pointer; display:flex; flex-direction:column; align-items:center;" title="눌러서 도감 보기">
+          <div style="margin:10px auto;">${renderPokemonVisual(p, 136, false)}</div>
+          <h2 class="title-font" style="font-size:28px; margin:4px 0; color:var(--text);">${esc(p.name)}!</h2>
+          <span style="font-size:12px; color:var(--key); font-weight:700; margin-bottom:4px;">👆 포켓몬을 누르면 도감으로 이동해요</span>
+        </button>
         <div style="font-size:15px; color:var(--key); font-weight:800; margin-bottom:4px;">CP ${(p.cp || p.power || 0).toLocaleString()} (개체값 100%)</div>
         <div style="font-size:12px; color:var(--quiet); margin-bottom:8px;">${esc(p.type)}</div>
         <p style="font-size:14px; color:var(--quiet); line-height:1.5; margin:0 0 18px;">${esc(p.desc)}</p>
-        <button class="btn-primary" style="width:100%;" onclick="closeBoxModal()">신난다! 확인</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-ghost" style="flex:1; min-height:48px;" onclick="goToPokedex('${esc(p.id)}')">📘 도감 보기</button>
+          <button class="btn-primary" style="flex:1;" onclick="closeBoxModal()">신난다! 확인</button>
+        </div>
       </div>
     </div>
   `;
